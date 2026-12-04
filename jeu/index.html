@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Doomed World — Musée des mémoires</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three/build/three.module.js",
+      "three/addons/": "./vendor/three/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="scene"></div>
+
+  <div id="hud" hidden aria-label="Progression dans le musée">
+    <div class="hud-kicker">DOOMED WORLD / ARCHIVES</div>
+    <div id="hud-salle"></div>
+    <div class="hud-meta"><span id="hud-periode"></span><span id="hud-progression"></span></div>
+    <p id="objectif"></p>
+  </div>
+  <div id="narration" role="status" hidden></div>
+  <div id="crosshair" hidden></div>
+  <div id="hint" hidden></div>
+  <pre id="debug" hidden></pre>
+
+  <div id="start" class="overlay">
+    <div class="card">
+      <div class="kicker">Nuit de l’Info 2026 · Musée des mémoires</div>
+      <h1 id="musee-nom">Doomed World</h1>
+      <p class="intro">2006 → 2046. Traversez les mémoires de l’humanité, entre passé réel et futur imaginé.</p>
+      <p>Déplacez-vous avec <kbd>Z Q S D</kbd> / <kbd>W A S D</kbd> ou les flèches, regardez avec la souris.
+         Cliquez sur une œuvre pour afficher ses informations. Utilisez <kbd>E</kbd> dans l’ascenseur.
+         Vos lunettes sont connectées à Musk, le guide du musée : <kbd>T</kbd> pour lui parler,
+         <kbd>J</kbd> pour les mini-jeux, <kbd>M</kbd> pour couper le son.</p>
+      <p id="status" role="status">Chargement du musée…</p>
+      <button id="btn-start" type="button" disabled>Entrer dans le musée</button>
+      <button id="recommencer" class="secondary-button" type="button" hidden>Recommencer la visite</button>
+    </div>
+  </div>
+
+  <div id="info" class="overlay" hidden>
+    <div class="card info-card">
+      <button id="info-close" class="close" type="button" aria-label="Fermer">×</button>
+      <img id="info-image" alt="" hidden>
+      <h2 id="info-titre"></h2>
+      <p class="meta"><span id="info-auteur"></span> · <span id="info-annee"></span></p>
+      <p id="info-description"></p>
+      <section id="final" hidden>
+        <div class="kicker">Fin de la visite</div>
+        <p>Les archives ne peuvent pas décider à notre place. Le futur commence par nos choix d’aujourd'hui.</p>
+        <button id="rejouer" type="button">Recommencer la visite</button>
+      </section>
+    </div>
+  </div>
+  <div id="lunettes" class="lunettes" hidden>
+    <div class="lunettes-lentille"></div>
+    <div class="lunettes-coin hg"></div><div class="lunettes-coin hd"></div>
+    <div class="lunettes-coin bg"></div><div class="lunettes-coin bd"></div>
+    <div class="lunettes-balayage"></div>
+    <div class="lunettes-statut">
+      <span class="lunettes-point"></span><span>Musk·link</span>
+      <span id="lunettes-lieu" class="lunettes-lieu"></span>
+      <span class="lunettes-touche"><kbd>T</kbd> parler</span>
+      <span class="lunettes-touche"><kbd>J</kbd> jeux</span>
+      <span class="lunettes-touche"><kbd>M</kbd> <span id="lunettes-son">son</span></span>
+    </div>
+    <div id="lunettes-journal" class="lunettes-journal" aria-live="polite"></div>
+    <div id="lunettes-saisie" class="lunettes-saisie" hidden>
+      <span class="lunettes-invite">Transmission ›</span>
+      <input id="guide-question" type="text" maxlength="300" autocomplete="off" spellcheck="false"
+             placeholder="Parle à Musk…" aria-label="Ta question pour Musk">
+    </div>
+    <div id="lunettes-jeu" class="lunettes-jeu" hidden>
+      <div class="lunettes-jeu-tete"><span id="jeu-titre">Mini-jeux</span><span id="jeu-aide" class="lunettes-jeu-aide"></span></div>
+      <canvas id="jeu-canvas" width="440" height="280" hidden></canvas>
+      <div id="jeu-contenu" class="lunettes-jeu-contenu"></div>
+    </div>
+    <div id="lunettes-aide" class="lunettes-aide" hidden><kbd>Entrée</kbd> envoyer · <kbd>Entrée</kbd> à vide pour annuler</div>
+  </div>
+  <script type="module" src="js/guide.js"></script>
+  <script type="module">
+    import('./js/main.js').catch((error) => {
+      console.error(error);
+      document.getElementById('status').textContent =
+        location.protocol === 'file:' ? 'Ouvrez le dossier via un serveur HTTP (python3 -m http.server 8000), puis localhost:8000.' :
+        'Impossible de charger le musée : ' + (error?.message || 'Vérifiez WebGL et rechargez.');
+    });
+  </script>
+</body>
+</html>
