@@ -1,61 +1,125 @@
 {
   "musee": {
     "nom": "Musée virtuel",
-    "couleurFond": "#101014",
-    "depart": { "x": 0, "z": 4, "regard": 0 }
+    "couleurFond": "#0d0617",
+    "depart": {
+      "x": 4.75,
+      "z": -4.5,
+      "regard": 3.1416
+    }
   },
   "salles": [
+    {
+      "id": "salle-0",
+      "nom": "Prémice d'internet",
+      "etage": 0,
+      "forme": "rectangle",
+      "centre": {
+        "x": 4.75,
+        "z": -3.25
+      },
+      "largeur": 5.5,
+      "profondeur": 6.5,
+      "hauteur": 3.8,
+      "base": 0,
+      "ouvertSud": true,
+      "voisines": [
+        "salle-1"
+      ],
+      "couleurMur": "#1a1f2e",
+      "couleurPlafond": "#10131c",
+      "couleurSol": "#0c0f16",
+      "lumiere": {
+        "couleur": "#dfe9ff",
+        "intensite": 10
+      }
+    },
     {
       "id": "salle-1",
       "nom": "Salle 1",
       "etage": 0,
-      "forme": "rectangle",
-      "largeur": 12,
-      "profondeur": 10,
-      "hauteur": 3.5,
+      "forme": "anneau",
+      "rayonInterieur": 2,
+      "rayonExterieur": 7.5,
+      "hauteur": 3.8,
       "base": 0,
-      "centre": { "x": 0, "z": 0 },
-      "couleurMur": "#e9e6df",
-      "couleurSol": "#6b4f3a"
+      "spirale": {
+        "tours": 0.75,
+        "montee": 2.5,
+        "plat": 0.7,
+        "platEntree": 1.3,
+        "debut": 1.5708
+      },
+      "garage": {
+        "lignesPorte": [
+          "Vous sortez de l'ère",
+          "« Prémice d'internet »"
+        ],
+        "lignesBienvenue": [
+          "Bienvenue dans l'ère",
+          "« pré-smartphone »"
+        ],
+        "pieceAvant": "salle-0"
+      },
+      "ouvertureSortie": 3.0,
+      "voisines": [
+        "salle-0"
+      ],
+      "centre": {
+        "x": 0,
+        "z": 0
+      },
+      "couleurMur": "#2a1545",
+      "couleurPlafond": "#160a28",
+      "couleurNoyau": "#3a1d5c",
+      "couleurSol": "#140a22",
+      "neon": "#ff3ee6",
+      "lumiere": {
+        "couleur": "#ffd6f5",
+        "intensite": 8
+      }
+    },
+    {
+      "id": "couloir-1",
+      "nom": "Couloir",
+      "etage": 0,
+      "forme": "couloir",
+      "entree": "salle-1",
+      "sortie": "salle-ronde",
+      "x0": -3,
+      "x1": 0,
+      "zProche": -7.5,
+      "zLoin": -15.76,
+      "hauteur": 3.8,
+      "base": 2.5,
+      "couleurMur": "#2a1545",
+      "couleurPlafond": "#160a28",
+      "couleurSol": "#140a22",
+      "neon": "#34f0ff",
+      "lumiere": {
+        "couleur": "#e0d6ff",
+        "intensite": 6
+      }
     },
     {
       "id": "salle-ronde",
-      "nom": "Salle ronde",
-      "etage": 1,
+      "nom": "Salle 2",
+      "etage": 0,
       "forme": "ronde",
       "rayon": 4.5,
-      "hauteur": 3.5,
-      "base": 4.2,
-      "centre": { "x": 0, "z": 0 },
-      "couleurMur": "#e4e0d6",
-      "couleurSol": "#4a3a2c"
-    },
-    {
-      "id": "salle-spirale",
-      "nom": "Salle en spirale",
-      "etage": 0,
-      "forme": "spirale",
-      "centre": { "x": 0, "z": -12 },
-      "rayonMin": 2,
-      "rayonMax": 8,
-      "tours": 2,
-      "largeurCouloir": 2,
-      "montee": 4,
-      "hauteur": 3.5,
-      "base": 0,
-      "couleurMur": "#e4e0d6",
-      "couleurSol": "#4a3a2c"
+      "hauteur": 3.8,
+      "base": 2.5,
+      "ouverture": 3.0,
+      "centre": {
+        "x": -1.5,
+        "z": -20
+      },
+      "couleurMur": "#2a1545",
+      "couleurPlafond": "#160a28",
+      "couleurSol": "#140a22"
     }
   ],
-  "ascenseurs": [
-    {
-      "id": "ascenseur-1",
-      "nom": "Ascenseur",
-      "centre": { "x": 2, "z": -2 },
-      "taille": 1.6,
-      "niveaux": ["salle-1", "salle-ronde"]
-    }
-  ],
+  "ascenseurs": [],
   "oeuvres": [
     {
       "id": "oeuvre-7",
@@ -64,13 +128,13 @@
       "annee": "2007",
       "description": "Lancement du premier iPhone par Apple : présenté en janvier 2007, commercialisé en juin.",
       "salle": "salle-1",
-      "mur": "nord",
-      "decalage": -5,
       "y": 1.6,
       "largeur": 1.2,
       "hauteur": 1.0,
       "couleur": "#7d8b99",
-      "image": null
+      "image": null,
+      "angle": 0.6,
+      "cote": "exterieur"
     },
     {
       "id": "oeuvre-8",
@@ -79,13 +143,13 @@
       "annee": "2006",
       "description": "Finale de la Coupe du monde 2006 à Berlin (9 juillet) : Zinédine Zidane donne un coup de tête à Marco Materazzi et est expulsé.",
       "salle": "salle-1",
-      "mur": "nord",
-      "decalage": 0,
       "y": 1.6,
       "largeur": 1.2,
       "hauteur": 1.0,
       "couleur": "#3f5a7a",
-      "image": null
+      "image": null,
+      "angle": 1.0,
+      "cote": "exterieur"
     },
     {
       "id": "oeuvre-9",
@@ -94,13 +158,13 @@
       "annee": "2007",
       "description": "Nicolas Sarkozy est élu président de la République française le 6 mai 2007.",
       "salle": "salle-1",
-      "mur": "nord",
-      "decalage": 5,
       "y": 1.6,
       "largeur": 1.2,
       "hauteur": 1.0,
       "couleur": "#4f6b8a",
-      "image": null
+      "image": null,
+      "angle": 2.0,
+      "cote": "exterieur"
     },
     {
       "id": "oeuvre-10",
@@ -109,13 +173,13 @@
       "annee": "2007",
       "description": "Sortie du film d'animation Ratatouille, produit par les studios Pixar.",
       "salle": "salle-1",
-      "mur": "sud",
-      "decalage": -4,
       "y": 1.6,
       "largeur": 1.2,
       "hauteur": 1.0,
       "couleur": "#c48a4a",
-      "image": null
+      "image": null,
+      "angle": 2.5,
+      "cote": "exterieur"
     },
     {
       "id": "oeuvre-11",
@@ -124,13 +188,13 @@
       "annee": "2006",
       "description": "Lancement du réseau de microblogging Twitter.",
       "salle": "salle-1",
-      "mur": "sud",
-      "decalage": 0,
       "y": 1.6,
       "largeur": 1.2,
       "hauteur": 1.0,
       "couleur": "#5aa6c8",
-      "image": null
+      "image": null,
+      "angle": 3.0,
+      "cote": "exterieur"
     },
     {
       "id": "oeuvre-12",
@@ -139,13 +203,13 @@
       "annee": "2006",
       "description": "En août 2006, l'Union astronomique internationale reclasse Pluton en planète naine.",
       "salle": "salle-1",
-      "mur": "sud",
-      "decalage": 4,
       "y": 1.6,
       "largeur": 1.2,
       "hauteur": 1.0,
       "couleur": "#8a8f99",
-      "image": null
+      "image": null,
+      "angle": 3.5,
+      "cote": "exterieur"
     },
     {
       "id": "oeuvre-13",
@@ -154,13 +218,13 @@
       "annee": "2006",
       "description": "À compléter : ville et réseau concernés.",
       "salle": "salle-1",
-      "mur": "est",
-      "decalage": -3,
       "y": 1.6,
       "largeur": 1.2,
       "hauteur": 1.0,
       "couleur": "#9a7b5a",
-      "image": null
+      "image": null,
+      "angle": 4.0,
+      "cote": "exterieur"
     },
     {
       "id": "oeuvre-14",
@@ -169,13 +233,13 @@
       "annee": "2006",
       "description": "Mouvement de contestation en France contre le Contrat première embauche, au printemps 2006.",
       "salle": "salle-1",
-      "mur": "est",
-      "decalage": 3,
       "y": 1.6,
       "largeur": 1.2,
       "hauteur": 1.0,
       "couleur": "#a35c5c",
-      "image": null
+      "image": null,
+      "angle": 0.5,
+      "cote": "interieur"
     },
     {
       "id": "oeuvre-15",
@@ -184,13 +248,13 @@
       "annee": "2006",
       "description": "Exécution de Saddam Hussein, ancien président irakien, le 30 décembre 2006.",
       "salle": "salle-1",
-      "mur": "ouest",
-      "decalage": -3,
       "y": 1.6,
       "largeur": 1.2,
       "hauteur": 1.0,
       "couleur": "#4a4a4a",
-      "image": null
+      "image": null,
+      "angle": 1.3,
+      "cote": "interieur"
     },
     {
       "id": "oeuvre-16",
@@ -199,13 +263,13 @@
       "annee": "2012",
       "description": "La fin du cycle du calendrier maya, le 21 décembre 2012, a fait l'objet de nombreuses rumeurs de fin du monde.",
       "salle": "salle-1",
-      "mur": "ouest",
-      "decalage": 0,
       "y": 1.6,
       "largeur": 1.2,
       "hauteur": 1.0,
       "couleur": "#6d4c41",
-      "image": null
+      "image": null,
+      "angle": 2.1,
+      "cote": "interieur"
     },
     {
       "id": "oeuvre-17",
@@ -214,13 +278,13 @@
       "annee": "2012",
       "description": "Le Montpellier Hérault SC remporte son premier titre de champion de France de Ligue 1, en mai 2012.",
       "salle": "salle-1",
-      "mur": "ouest",
-      "decalage": 3,
       "y": 1.6,
       "largeur": 1.2,
       "hauteur": 1.0,
       "couleur": "#e0a100",
-      "image": null
+      "image": null,
+      "angle": 2.9,
+      "cote": "interieur"
     },
     {
       "id": "oeuvre-18",
@@ -229,13 +293,13 @@
       "annee": "2012",
       "description": "Le rover Curiosity de la NASA se pose sur Mars en août 2012, dans le cratère Gale.",
       "salle": "salle-1",
-      "mur": "est",
-      "decalage": 0,
       "y": 1.6,
       "largeur": 1.2,
       "hauteur": 1.0,
       "couleur": "#b0462f",
-      "image": null
+      "image": null,
+      "angle": 3.7,
+      "cote": "interieur"
     },
     {
       "id": "oeuvre-19",
@@ -244,13 +308,13 @@
       "annee": "2012",
       "description": "Le clip « Gangnam Style » du rappeur sud-coréen PSY devient un phénomène viral mondial en 2012.",
       "salle": "salle-1",
-      "mur": "sud",
-      "decalage": -2,
       "y": 1.6,
       "largeur": 1.2,
       "hauteur": 1.0,
       "couleur": "#d94e8f",
-      "image": null
+      "image": null,
+      "angle": 4.5,
+      "cote": "interieur"
     },
     {
       "id": "oeuvre-20",
@@ -293,6 +357,19 @@
       "hauteur": 1.0,
       "couleur": "#2e7d32",
       "image": null
+    }
+  ],
+  "objets": [
+    {
+      "id": "objet-1",
+      "titre": "Objet exemple",
+      "auteur": "Auteur à renseigner",
+      "annee": "????",
+      "description": "Description à remplacer. Objet physique posé sur un socle, il tourne lentement sur lui-même.",
+      "salle": "salle-1",
+      "angle": 0.9,
+      "rayon": 6.9,
+      "couleur": "#6fc3ff"
     }
   ]
 }
