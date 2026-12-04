@@ -1,0 +1,13 @@
+# Caddy reçoit les visiteurs sur les ports 80/443 d'andromeda et les passe au musée.
+# Avec un vrai nom de domaine dans DOMAINE, il obtient tout seul un certificat HTTPS
+# (Let's Encrypt) et redirige http:// vers https://.
+# DOMAINE=":80" : HTTP simple, sans certificat (accès par l'adresse IP).
+{$DOMAINE} {
+	# Compression pour les fichiers du jeu, pas pour les réponses de Musk (diffusées mot à mot)
+	@statique not path /question /prechauffer
+	encode @statique gzip
+
+	reverse_proxy 127.0.0.1:{$NDI_PORT} {
+		flush_interval -1
+	}
+}

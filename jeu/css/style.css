@@ -1,0 +1,522 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #101014;
+  color: #f2efe9;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+#scene {
+  position: fixed;
+  inset: 0;
+}
+
+#scene canvas {
+  display: block;
+}
+
+/* Viseur au centre de l'écran */
+#crosshair {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.8);
+  pointer-events: none;
+}
+
+#hint {
+  position: fixed;
+  left: 50%;
+  bottom: 12%;
+  transform: translateX(-50%);
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+  font-size: 0.95rem;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* DEBUG : à supprimer une fois le problème résolu (touche F3 pour afficher/masquer) */
+#debug {
+  position: fixed;
+  left: 10px;
+  bottom: 10px;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.75);
+  color: #9be89b;
+  font-size: 12px;
+  pointer-events: none;
+  z-index: 20;
+}
+
+#debug[hidden] {
+  display: none;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(10, 10, 14, 0.7);
+  backdrop-filter: blur(4px);
+  z-index: 10;
+}
+
+.overlay[hidden],
+#crosshair[hidden],
+#hint[hidden] {
+  display: none;
+}
+
+.card {
+  position: relative;
+  max-width: 520px;
+  width: calc(100% - 2rem);
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  padding: 2rem;
+  border-radius: 14px;
+  background: #1c1c22;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+}
+
+.card h1,
+.card h2 {
+  margin-top: 0;
+  font-weight: 600;
+}
+
+.card p {
+  line-height: 1.5;
+}
+
+.info-card img {
+  display: block;
+  width: 100%;
+  max-height: 50vh;
+  object-fit: contain;
+  border-radius: 8px;
+  margin-bottom: 1rem;
+  background: #000;
+}
+
+.meta {
+  color: #b9b4aa;
+  font-style: italic;
+}
+
+kbd {
+  padding: 0.1rem 0.4rem;
+  border: 1px solid #555;
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  font-size: 0.85em;
+  background: #2a2a31;
+}
+
+button {
+  margin-top: 1rem;
+  padding: 0.75rem 1.5rem;
+  border: none;
+  border-radius: 8px;
+  background: #e0b872;
+  color: #1a1a1a;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #f0c985;
+}
+
+.close {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.75rem;
+  margin: 0;
+  padding: 0 0.5rem;
+  background: none;
+  color: #f2efe9;
+  font-size: 1.75rem;
+  line-height: 1;
+}
+
+.close:hover {
+  background: none;
+  color: #e0b872;
+}
+
+.info-card img[hidden] { display: none; }
+button:disabled { opacity: 0.6; cursor: wait; }
+#status:empty { display: none; }
+
+[hidden] { display: none !important; }
+.kicker, .hud-kicker {
+  color: #81ddc9;
+  font: 600 .68rem/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.intro { color: #bdd9d4; }
+#hud {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  max-width: min(390px, calc(100vw - 32px));
+  border: 1px solid rgba(155,224,219,.26);
+  border-left: 3px solid #81ddc9;
+  background: rgba(8,15,23,.85);
+  border-radius: 6px;
+  padding: .8rem 1rem;
+  pointer-events: none;
+  z-index: 3;
+}
+#hud-salle { margin: .2rem 0 .45rem; font-size: 1.15rem; font-weight: 650; }
+.hud-meta { color: #b7c3cf; font: .74rem/1.4 ui-monospace, SFMono-Regular, Consolas, monospace; display:flex; flex-wrap:wrap; gap:.3rem 1rem; }
+#objectif { font-size: .82rem; margin: .5rem 0 0; color: #e4ecf1; }
+#narration {
+  position: fixed;
+  left: 50%;
+  bottom: 23%;
+  transform: translateX(-50%);
+  max-width: min(620px, calc(100vw - 32px));
+  width: max-content;
+  padding: .9rem 1.1rem;
+  background: rgba(6,11,18,.90);
+  border: 1px solid rgba(129,221,201,.40);
+  border-radius: 6px;
+  text-align: center;
+  font: 500 .9rem/1.55 ui-monospace, SFMono-Regular, Consolas, monospace;
+  color: #dcedf0;
+  pointer-events: none;
+  z-index: 4;
+}
+#narration.glitch { color:#f9d788; border-color:#c49d4d; }
+#final { border-top: 1px solid #536a7b; margin-top: 1.5rem; padding-top: 1rem; }
+#hint { max-width: calc(100vw - 2rem); white-space: normal; text-align:center; }
+@media (max-width: 550px) {
+  #hud { top: 8px; left: 8px; max-width: calc(100vw - 16px); padding: .4rem .6rem; }
+  #hud-salle { font-size: .95rem; }
+  .hud-meta { font-size: .66rem; }
+  #objectif { font-size: .72rem; }
+  .card { padding: 1.4rem; }
+}
+
+.secondary-button { background: #283b47; color: #e1efed; border: 1px solid #536a74; }
+.secondary-button:hover { background:#374e5a; }
+.photo-drop { display:block; width:100%; padding: 1.1rem; border: 2px dashed #81ddc9; color:#d5f3ed;background:#172931;text-align:center; }
+.photo-drop:hover,.photo-drop.dragging { background:#264a47; border-color:#c1ffe4; }
+.photos-card { max-width: 930px; width: calc(100% - 2rem); }
+#photos-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap: .9rem; margin-top:1.2rem; }
+.photo-slot { border:1px solid #54636e; border-radius:8px; overflow:hidden; background:#16202a; padding:.7rem; }
+.photo-slot.dragging { border-color:#9ef9d4; background:#25413c; }
+.photo-slot img { width:100%; height:130px; object-fit:cover; border-radius:5px; background:#1b2230; }
+.photo-slot h3 { margin:.6rem 0 .25rem; font-size: .96rem; line-height:1.3; }
+.photo-slot p { font-size:.75rem; color:#b0c1c8; margin:.3rem 0; overflow-wrap:anywhere; }
+.photo-slot button { font-size:.77rem; padding:.45rem .7rem; margin:.3rem .4rem .1rem 0; }
+#info-photo-status,#photos-status { color:#b0dbce; font-size:.84rem; }
+#hud { border-left-color: var(--accent-salle,#81ddc9); }
+#hud .hud-kicker { color: var(--accent-salle,#81ddc9); }
+
+/* ---------- Lunettes connectées : interface de Musk, le guide (touche T) ---------- */
+.lunettes {
+  --accent: #81ddc9;
+  --holo: #eafcff;
+  --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  color: var(--holo);
+}
+/* Verre : bord de lentille, vignettage léger et trame de projection */
+.lunettes-lentille {
+  position: absolute;
+  inset: 6px;
+  border-radius: 28px;
+  border: 1px solid color-mix(in srgb, var(--accent) 16%, transparent);
+  background:
+    radial-gradient(ellipse 82% 78% at 50% 50%, transparent 68%, rgba(0, 0, 0, .30) 100%),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, .02) 0 1px, transparent 1px 3px);
+  transition: background-color .4s, border-color .4s;
+}
+.lunettes.actif .lunettes-lentille {
+  background-color: color-mix(in srgb, var(--accent) 5%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+/* Coins de visée */
+.lunettes-coin {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--accent);
+  opacity: .32;
+  transition: inset .35s ease-out, width .35s, height .35s, opacity .35s;
+}
+.lunettes-coin.hg { top: 14px; left: 14px; border-right: 0; border-bottom: 0; }
+.lunettes-coin.hd { top: 14px; right: 14px; border-left: 0; border-bottom: 0; }
+.lunettes-coin.bg { bottom: 14px; left: 14px; border-right: 0; border-top: 0; }
+.lunettes-coin.bd { bottom: 14px; right: 14px; border-left: 0; border-top: 0; }
+.lunettes.actif .lunettes-coin { width: 46px; height: 46px; opacity: .85; }
+.lunettes.actif .lunettes-coin.hg { top: 26px; left: 26px; }
+.lunettes.actif .lunettes-coin.hd { top: 26px; right: 26px; }
+.lunettes.actif .lunettes-coin.bg { bottom: 26px; left: 26px; }
+.lunettes.actif .lunettes-coin.bd { bottom: 26px; right: 26px; }
+/* Balayage lumineux à l'activation */
+.lunettes-balayage {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  opacity: 0;
+  background: linear-gradient(90deg, transparent, var(--accent) 30%, var(--holo) 50%, var(--accent) 70%, transparent);
+  box-shadow: 0 0 18px var(--accent);
+}
+.lunettes.demarrage .lunettes-balayage { animation: lunettes-balayage .65s ease-out; }
+/* Statut en haut à droite */
+.lunettes-statut {
+  position: absolute;
+  top: 22px;
+  right: 58px;
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .32rem .7rem;
+  font: 600 .64rem/1.4 var(--mono);
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--accent) 75%, white);
+  background: rgba(6, 12, 18, .58);
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
+}
+.lunettes-point {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+  animation: lunettes-pouls 2.4s ease-in-out infinite;
+}
+.lunettes.entrant .lunettes-point { animation: lunettes-ping .45s ease-out 4; }
+.lunettes-lieu {
+  max-width: 20vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #d9e6ec;
+  letter-spacing: .06em;
+  text-transform: none;
+  font-weight: 500;
+}
+.lunettes-touche kbd { font-size: .62rem; padding: 0 .3rem; color: var(--holo); }
+.lunettes.actif .lunettes-touche { display: none; }
+.lunettes-touche { white-space: nowrap; }
+/* Journal : messages projetés, légèrement inclinés */
+.lunettes-journal {
+  position: absolute;
+  right: 3.5vw;
+  bottom: 17vh;
+  width: min(430px, 44vw);
+  display: flex;
+  flex-direction: column;
+  gap: .55rem;
+  transform: perspective(900px) rotateY(-9deg);
+  transform-origin: right center;
+}
+.lmsg { transition: opacity 1.2s; animation: lmsg-entree .28s ease-out; overflow-wrap: anywhere; }
+.lmsg .qui {
+  display: block;
+  margin-bottom: .2rem;
+  font: 600 .6rem/1.4 var(--mono);
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.lmsg.musk {
+  padding: .55rem .85rem .65rem;
+  border-left: 2px solid var(--accent);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--accent) 18%, rgba(6, 12, 18, .72)), rgba(6, 12, 18, .5));
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+  font-size: .95rem;
+  line-height: 1.45;
+  text-shadow: 0 0 8px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.lmsg.visiteur {
+  align-self: flex-end;
+  max-width: 85%;
+  padding: .3rem .6rem;
+  background: rgba(6, 12, 18, .55);
+  text-align: right;
+  font: .8rem/1.4 var(--mono);
+  color: rgba(234, 252, 255, .82);
+}
+.lmsg.visiteur .qui { color: rgba(234, 252, 255, .5); }
+.lmsg.systeme {
+  align-self: flex-end;
+  padding: .2rem .5rem;
+  background: rgba(6, 12, 18, .5);
+  font: 600 .6rem/1.4 var(--mono);
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--accent) 75%, white);
+}
+.lmsg.erreur .texte { color: #f9d788; }
+.lmsg.efface { opacity: 0; }
+.lunettes.actif .lmsg.efface { opacity: .9; }
+.attente::after {
+  content: '';
+  display: inline-block;
+  width: .55em;
+  height: 1em;
+  vertical-align: -.12em;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+  animation: lunettes-curseur 1s steps(1) infinite;
+}
+/* Ligne de saisie */
+.lunettes-saisie {
+  position: absolute;
+  left: 50%;
+  bottom: 7vh;
+  transform: translateX(-50%);
+  width: min(620px, 86vw);
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: .7rem .95rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  background: linear-gradient(90deg, rgba(6, 12, 18, .82), color-mix(in srgb, var(--accent) 16%, rgba(6, 12, 18, .74)));
+  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+  animation: lunettes-saisie .25s ease-out;
+}
+.lunettes-invite {
+  font: 600 .64rem/1 var(--mono);
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--accent);
+  white-space: nowrap;
+}
+#guide-question {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--holo);
+  caret-color: var(--accent);
+  font: 1rem/1.4 var(--mono);
+  text-shadow: 0 0 8px color-mix(in srgb, var(--accent) 50%, transparent);
+}
+#guide-question::placeholder { color: rgba(234, 252, 255, .42); }
+.lunettes-aide {
+  position: absolute;
+  left: 50%;
+  bottom: calc(7vh - 1.9rem);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: .15rem .6rem;
+  background: rgba(6, 12, 18, .62);
+  font: .7rem/1.4 var(--mono);
+  color: rgba(234, 252, 255, .75);
+}
+.lunettes-aide kbd { font-size: .64rem; padding: 0 .3rem; }
+/* Message de Musk en attente */
+.lmsg .astuce {
+  display: block;
+  margin-bottom: .2rem;
+  font: .72rem/1.4 var(--mono);
+  color: rgba(234, 252, 255, .6);
+}
+/* Fenêtre des mini-jeux */
+.lunettes-jeu {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-62%, -55%);
+  width: min(480px, 92vw);
+  padding: .75rem .9rem .95rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  background: linear-gradient(160deg, rgba(6, 12, 18, .9), color-mix(in srgb, var(--accent) 12%, rgba(6, 12, 18, .88)));
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+  animation: lunettes-jeu .25s ease-out;
+}
+.lunettes-jeu-tete {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  margin-bottom: .6rem;
+  font: 600 .64rem/1.4 var(--mono);
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.lunettes-jeu-aide { color: rgba(234, 252, 255, .6); letter-spacing: .04em; text-transform: none; font-weight: 400; text-align: right; }
+#jeu-canvas { display: block; width: 100%; height: auto; aspect-ratio: 440 / 280; background: #03070c; }
+.lunettes-jeu-contenu { min-height: 180px; }
+.jeu-choix, .quiz-opt {
+  display: flex;
+  align-items: center;
+  gap: .8rem;
+  margin-bottom: .45rem;
+  padding: .55rem .65rem;
+  border: 1px solid rgba(234, 252, 255, .1);
+  background: rgba(234, 252, 255, .03);
+}
+.jeu-choix kbd, .quiz-opt kbd { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 50%, transparent); }
+.jeu-choix div { flex: 1; }
+.jeu-choix strong { display: block; font-size: .92rem; }
+.jeu-choix small { color: rgba(234, 252, 255, .62); font-size: .76rem; }
+.jeu-record { font: .66rem/1.4 var(--mono); color: var(--accent); white-space: nowrap; }
+.quiz-info { margin: 0 0 .5rem; font: .7rem/1.4 var(--mono); letter-spacing: .06em; color: rgba(234, 252, 255, .6); }
+.quiz-question { margin: 0 0 .8rem; font-size: 1.05rem; font-weight: 650; text-shadow: 0 0 8px color-mix(in srgb, var(--accent) 45%, transparent); }
+.quiz-opt { font: .95rem/1.3 var(--mono); transition: background .2s, border-color .2s; }
+.quiz-opt.juste { border-color: #7dffb2; background: rgba(125, 255, 178, .14); }
+.quiz-opt.faux { border-color: #ff7d8a; background: rgba(255, 125, 138, .14); }
+@keyframes lunettes-jeu { from { opacity: 0; transform: translate(-62%, -52%); } }
+@media (max-width: 700px) { .lunettes-jeu { transform: translate(-50%, -55%); } }
+
+/* Pendant la saisie, la bulle d'aide du jeu laisse la place */
+body.lunettes-saisie-active #hint { display: none; }
+
+@keyframes lunettes-balayage { 0% { top: 0; opacity: .95; } 100% { top: 100%; opacity: 0; } }
+@keyframes lunettes-pouls { 50% { opacity: .35; } }
+@keyframes lunettes-ping { 50% { transform: scale(2.2); opacity: .5; } }
+@keyframes lunettes-curseur { 50% { opacity: 0; } }
+@keyframes lmsg-entree { from { opacity: 0; transform: translateX(14px); } }
+@keyframes lunettes-saisie { from { opacity: 0; transform: translate(-50%, 8px); } }
+@media (max-width: 700px) {
+  .lunettes-journal { width: min(430px, 88vw); transform: none; }
+  .lunettes-lieu { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lunettes *, .lunettes *::after { animation: none !important; transition: none !important; }
+}
+
+/* Fin de la visite : Musk quitte le Neuralink, l'interface s'éteint en grésillant */
+.lunettes.deconnexion { animation: lunettes-extinction 1.7s steps(1) forwards; }
+.lunettes.deconnexion .lunettes-lentille { animation: lunettes-repli 1.7s ease-in forwards; }
+@keyframes lunettes-extinction {
+  0%, 12%, 30%, 44% { opacity: 1; filter: none; }
+  8%, 24%, 38% { opacity: .25; filter: hue-rotate(80deg) saturate(3); }
+  60% { opacity: .6; }
+  100% { opacity: 0; }
+}
+@keyframes lunettes-repli { to { transform: scaleY(.004); background-color: rgba(255, 255, 255, .25); } }

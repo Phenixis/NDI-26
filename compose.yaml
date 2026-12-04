@@ -1,0 +1,34 @@
+# Sur andromeda :
+#   1. créer un fichier .env (voir .env.example) avec DOMAINE=...
+#   2. docker compose up -d --build
+#
+# Les deux services utilisent le réseau de la machine :
+# - le musée écoute sur 127.0.0.1:NDI_PORT (invisible de l'extérieur) et joint Ollama sur 127.0.0.1:11434 ;
+# - Caddy écoute sur les ports 80 et 443 et transmet au musée (HTTPS automatique).
+services:
+  musee:
+    build: .
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      OLLAMA_URL: ${OLLAMA_URL:-http://127.0.0.1:11434}
+      NDI_PORT: ${NDI_PORT:-8000}
+      NDI_HOTE: 127.0.0.1
+
+  caddy:
+    image: caddy:2
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      DOMAINE: ${DOMAINE:?Indique DOMAINE dans le fichier .env}
+      NDI_PORT: ${NDI_PORT:-8000}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data        # certificats HTTPS (à garder entre deux redémarrages)
+      - caddy_config:/config
+    depends_on:
+      - musee
+
+volumes:
+  caddy_data:
+  caddy_config:

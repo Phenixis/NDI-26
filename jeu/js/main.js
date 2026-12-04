@@ -1,24 +1,28 @@
-  import * as THREE from 'three';
+import * as THREE from 'three';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
+import { textureArchive } from './archives.js';
+import { construireDecor } from './decors.js';
+import { textureAmbiance, ajouterAmbiance } from './ambiance.js';
+import { modeleHistorique, textureCartel } from './modeles.js';
+import { IMAGES } from './images.js';
+import { creerNavigation, arcSpirale, angleSpirale, solEn, RECOUVREMENT_COULOIR } from './navigation.js';
 
 // ---------- Constantes ----------
 const HAUTEUR_YEUX = 1.6;  // hauteur de la caméra au-dessus du sol de la salle (m)
 const VITESSE = 3;         // vitesse de déplacement (m/s)
-const MARGE = 0.6;         // distance minimale entre la caméra et un mur (m)
 const EPAISSEUR_MUR = 0.2;
 const DISTANCE_MUR_OEUVRE = 0.025; // cadre (4 cm d'épaisseur) posé contre le mur, centre à 2,5 cm de la paroi
 const HAUTEUR_CABINE = 2.2; // hauteur de la cage d'ascenseur au-dessus du plancher d'un niveau (m)
 const MARGE_TROU = 0.05;    // jeu entre la cabine et le trou percé dans les dalles (m)
 const DUREE_TRAJET = 3;     // durée d'un trajet d'ascenseur (s)
 const DUREE_CENTRAGE = 0.8; // durée du glissement du visiteur vers le centre de la cabine (s)
-const RECOUVREMENT_COULOIR = 1.5; // le couloir entre dans la salle ronde voisine de cette distance (m)
-const RECOUVREMENT_GARAGE = 1.0;  // une fois la porte de garage levée, le passage laisse entrer jusqu'à cette distance au-delà du seuil (m)
 const DISTANCE_OUVERTURE_PORTE = 2.5; // une porte de couloir s'ouvre quand le visiteur est à moins de cette distance (m)
-const DISTANCE_GARDER_ORIGINE = 2.0;  // dans le couloir, la salle d'origine reste chargée tant qu'on est à moins de cette distance de sa porte (m)
-const DISTANCE_PRECHARGEMENT = 8;     // près d'un couloir, la salle au bout est chargée d'avance (m)
+const DISTANCE_PRECHARGEMENT = 5;     // près d'un couloir, la salle au bout est chargée d'avance (m)
 
 // ---------- Données ----------
-const data = await fetch('data/musee.json').then((r) => r.json());
+const response = await fetch('data/musee.json');
+if (!response.ok) throw new Error(`Données du musée : HTTP ${response.status}`);
+const data = await response.json();
 
 // ---------- DOM ----------
 const $ = (id) => document.getElementById(id);
@@ -26,6 +30,16 @@ const dom = {
   scene: $('scene'),
   start: $('start'),
   btnStart: $('btn-start'),
+  status: $('status'),
+  hud: $('hud'),
+  hudSalle: $('hud-salle'),
+  hudPeriode: $('hud-periode'),
+  hudProgression: $('hud-progression'),
+  objectif: $('objectif'),
+  narration: $('narration'),
+  final: $('final'),
+  rejouer: $('rejouer'),
+  recommencer: $('recommencer'),
   musee: $('musee-nom'),
   crosshair: $('crosshair'),
   hint: $('hint'),
@@ -42,8 +56,11 @@ dom.musee.textContent = data.musee.nom;
 document.title = `${data.musee.nom} – NDI 26`;
 
 // ---------- Renderer / scène / caméra ----------
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+// Limite le nombre de pixels calculés sur les écrans Retina/4K ; ratio ajustable par ?qualite=...
+const qualite = new URLSearchParams(location.search).get('qualite');
+const ratioMax = qualite === 'haute' ? 2 : qualite === 'basse' ? 1 : 1.25;
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, ratioMax, Math.sqrt(2500000 / (window.innerWidth * window.innerHeight))));
 renderer.setSize(window.innerWidth, window.innerHeight);
 dom.scene.appendChild(renderer.domElement);
 
@@ -57,31 +74,62 @@ camera.rotation.y = data.musee.depart.regard ?? 0;
 
 // ---------- Contrôles ----------
 const controls = new PointerLockControls(camera, renderer.domElement);
+// Certains navigateurs produisent un grand delta de souris lors du recentrage
+// initial du pointeur. On ignore uniquement ce premier delta anormal.
+let premierMouvement = true, verrouilleA = 0;
+controls.addEventListener('lock',()=>{ premierMouvement=true; verrouilleA=performance.now(); });
+document.addEventListener('mousemove',e=>{
+  if(!controls.isLocked)return;
+  const age=performance.now()-verrouilleA;
+  const saut=Math.abs(e.movementX??0)>100 || Math.abs(e.movementY??0)>100;
+  // Le recentrage peut produire plusieurs événements, surtout si le shader
+  // initial prend du temps. Les mouvements normaux restent immédiatement actifs.
+  if(saut&&(age<350||(premierMouvement&&age<1000)))e.stopImmediatePropagation();
+  if(!saut||age>=1000)premierMouvement=false;
+},true);
 const touchesEnfoncees = {};
 let panneauOuvert = false;
 let oeuvreSurvolee = null;
 let etageJoueur = 0; // étage où se trouve le visiteur (utilisé pour les collisions)
 let trajet = null;   // trajet d'ascenseur en cours
 let sJoueur = 0;     // abscisse du visiteur le long de la spirale (rad, 0 = entrée A)
-let salleSpirale = null; // salle anneau dans laquelle se trouve le visiteur (null hors spirale)
+const archivesVues = new Set();
+const totalArchives = (data.oeuvres ?? []).filter(o=>o.archive).length;
+const affiches = new Map();
+const toiles = new Map();
+const versionsPhotos = new Map();
+let infoActuelle=null;
+let renduNecessaire = true;
+// Images des œuvres : les chemins se remplissent dans js/images.js (vide = visuel actuel).
+for (const oeuvre of data.oeuvres ?? []) oeuvre.image = IMAGES[oeuvre.id] || null;
+let sasDebloque = false;
+let casseBriquesReussi = false; // la porte vers Mars s'ouvre après la victoire au casse-briques
+let lienCoupe = false;          // fin de la visite : Musk a quitté le Neuralink
+let transitionSas = null;
+let narrationTemps = 0;
+let derniereSalleHud = null;
+let positionJoueur = null; // état de navigation : salle courante et abscisse sur la rampe
+let guideOuvert = false;   // lunettes connectées (js/guide.js) : saisie (T) ou mini-jeux (J)
 
 // Chargement par zones : chaque salle ou couloir construit ses objets dans son propre groupe
 let zoneEnConstruction = null;
+// Budget fixe de lumières : les sources des zones sont des descriptions, jamais
+// des lumières permanentes dans la scène. Le moteur ne compile qu'un nombre fixe
+// de lumières, même si le musée grandit.
+const pointsPool = Array.from({ length: 6 }, () => new THREE.PointLight(0xffffff, 0, 9));
+const spotsPool = Array.from({ length: 2 }, () => new THREE.SpotLight(0xffffff, 0, 12, Math.PI / 7, 0.4, 1.5));
+scene.add(...pointsPool, ...spotsPool, ...spotsPool.map(l => l.target));
+const textureLoader = new THREE.TextureLoader();
+
 function ajouter(...objets) {
   const zone = zoneEnConstruction;
+  const cibles = new Set(objets.filter(o => o.isSpotLight).map(o => o.target));
   for (const objet of objets) {
-    if (objet.isLight) {
-      // Les lumières restent dans la scène : en changer le nombre recompilerait tous les shaders
-      scene.add(objet);
-      if (zone) {
-        objet.userData.intensiteOrigine = objet.intensity;
-        zone.lumieres.push(objet);
-      }
-    } else {
-      (zone?.group ?? scene).add(objet);
-    }
+    if (zone && objet.isLight) zone.lumieres.push(objet);
+    else if (!zone || !cibles.has(objet)) (zone?.group ?? scene).add(objet);
   }
 }
+
 function ajouterAnimation(fn) {
   zoneEnConstruction?.animations.push(fn);
 }
@@ -92,6 +140,12 @@ const centreEcran = new THREE.Vector2(0, 0);
 
 // ---------- Salles ----------
 const salles = data.salles;
+const navigation = creerNavigation(salles);
+const sallesParId = new Map(salles.map(s => [s.id, s]));
+const oeuvresParId = new Map((data.oeuvres ?? []).map(o=>[o.id,o]));
+const contenuParSalle = new Map(salles.map(s => [s.id, { oeuvres: [], objets: [] }]));
+for (const oeuvre of data.oeuvres ?? []) contenuParSalle.get(oeuvre.salle)?.oeuvres.push(oeuvre);
+for (const objet of data.objets ?? []) contenuParSalle.get(objet.salle)?.objets.push(objet);
 const ascenseurs = data.ascenseurs ?? [];
 
 // Trous percés dans les dalles pour laisser passer la cabine (coordonnées locales à la salle)
@@ -152,24 +206,7 @@ function construireDalle(salle, trous, s, y, materiau) {
 // ---------- Spirale (salle anneau) ----------
 // L'abscisse s (rad) est l'angle parcouru depuis l'entrée A : 0 = côté nord, croissant vers l'est.
 // Une salle sans `spirale` est un anneau plat (un seul tour, pas de montée).
-function arcSpirale(salle) {
-  return 2 * Math.PI * (salle.spirale?.tours ?? 1);
-}
 
-// Hauteur du sol (m) à l'abscisse s : il monte de `montee` m sur la rampe, puis reste plat
-// sur les `plat` derniers radians (la sortie B, où part le couloir)
-function solEn(salle, s) {
-  const debutRampe = salle.spirale?.platEntree ?? 0; // section plate à l'entrée A
-  const finRampe = arcSpirale(salle) - (salle.spirale?.plat ?? 0); // section plate à la sortie B
-  const t = Math.min(1, Math.max(0, (s - debutRampe) / (finRampe - debutRampe)));
-  return (salle.base ?? 0) + (salle.spirale?.montee ?? 0) * t;
-}
-
-// Angle de plan (0 = nord, vers l'est) d'un point de la spirale d'abscisse s.
-// `debut` décale la spirale : l'entrée A peut être à l'est, la sortie B au nord.
-function angleSpirale(salle, s) {
-  return s + (salle.spirale?.debut ?? 0);
-}
 
 // Surface plate (sol, plafond) : décalée légèrement vers l'avant pour ne pas scintiller
 // quand elle se superpose à une autre surface à la même hauteur (couloir / salle ronde / anneau)
@@ -177,11 +214,7 @@ function surfacePlate(options) {
   return new THREE.MeshStandardMaterial({ ...options, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
 }
 
-// Abscisse s de la position (x, z) sur la spirale, la plus proche de sPrec (pour rester sur le bon niveau)
-function paramSpirale(salle, x, z, sPrec) {
-  const phi = Math.atan2(x - salle.centre.x, -(z - salle.centre.z)) - (salle.spirale?.debut ?? 0);
-  return phi + 2 * Math.PI * Math.round((sPrec - phi) / (2 * Math.PI));
-}
+
 
 function echantillons(salle) {
   return Math.max(16, Math.ceil(arcSpirale(salle) * 24));
@@ -220,7 +253,7 @@ function construireTuyau(salle, pointDe, materiau, rayon, arc = arcSpirale(salle
   const points = [];
   for (let i = 0; i <= N; i++) points.push(new THREE.Vector3(...pointDe((arc * i) / N)));
   const courbe = new THREE.CatmullRomCurve3(points);
-  return new THREE.Mesh(new THREE.TubeGeometry(courbe, N * 2, rayon, 8, false), materiau);
+  return new THREE.Mesh(new THREE.TubeGeometry(courbe, N, rayon, 8, false), materiau);
 }
 
 // Texture de sol quadrillée en néon (1 tuile = 1 m, les UV sont en mètres)
@@ -273,9 +306,10 @@ function construireEnseigne(salle, s, y) {
 // Texture d'enseigne suspendue : texte en tubes néon (halo coloré + cœur blanc) et cadre néon
 function texteNeonSuspendu(lignes, couleur) {
   const canvas = document.createElement('canvas');
-  canvas.width = 1600;
-  canvas.height = 600;
+  canvas.width = 1200;
+  canvas.height = 450;
   const ctx = canvas.getContext('2d');
+  ctx.scale(0.75, 0.75);
   const taille = 118;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -451,14 +485,16 @@ function construireGarage(salle) {
   // Ouverture : la porte se lève dès qu'on s'approche (elle reste ouverte ensuite), puis disparaît
   // dans le plafond. La pièce précédente devient alors praticable et éclairée.
   const pieceAvant = salles.find((s) => s.id === garage.pieceAvant);
-  let ouvert = false;
-  let ouverture = 0;
+  let ouvert = Boolean(pieceAvant?.garageOuvert);
+  let ouverture = ouvert ? 1 : 0;
   ajouterAnimation((dt) => {
     if (!ouvert && Math.hypot(camera.position.x - x0, camera.position.z - z0) < DISTANCE_OUVERTURE_PORTE) {
       ouvert = true;
-      if (pieceAvant) pieceAvant.garageOuvert = true;
+
     }
     if (ouvert) ouverture = Math.min(1, ouverture + dt / 1.5);
+    // La collision ne disparaît que lorsque l'ouverture laisse passer le visiteur.
+    if (pieceAvant && ouverture >= 0.55) pieceAvant.garageOuvert = true;
     bienvenue.mettreAJour(dt, ouvert);
     porte.position.y = y0 + hauteurPorte / 2 + ouverture * H;
     porte.visible = ouverture < 0.999;
@@ -532,6 +568,7 @@ function construireAnneau(salle) {
     ajouter(construireEnseigne(salle, angleSpirale(salle, sEnseigne), solEn(salle, sEnseigne) + 2));
   }
 
+  ajouterAmbiance(THREE,salle,ajouter,ajouterAnimation,{arcSpirale,angleSpirale,solEn});
   // Éclairage réparti le long de la spirale, portée limitée pour ne pas éclairer les étages voisins
   const lumiere = salle.lumiere ?? {};
   for (let i = 0; i < 6; i++) {
@@ -605,7 +642,7 @@ function construireCouloir(c) {
   const zc = (c.zProche + c.zLoin) / 2;
   // Sol et plafond prolongés dans les salles voisines (anneau au nord, salle ronde au bout) :
   // ils comblent les coins entre le couloir et l'ouverture de la salle ronde
-  const zFinal = c.zLoin + 0.3;
+  const zFinal = c.zLoin - RECOUVREMENT_COULOIR;
   const zDebutDalle = c.zProche + RECOUVREMENT_COULOIR;
   const Pdalle = zDebutDalle - zFinal;
   const zdalle = (zDebutDalle + zFinal) / 2;
@@ -636,6 +673,7 @@ function construireCouloir(c) {
   // Largeur entre les faces intérieures des murs : sinon ses bords traversent les murs (z-fighting)
   const largeurPanneau = L - EPAISSEUR_MUR;
   const couleurCadre = c.neon;
+  c.ouvertures = new Map();
   for (const z of [c.zProche, c.zLoin]) {
     const texture = texturePorte(couleurCadre);
     texture.repeat.set(largeurPanneau / 2, H / 2); // une cellule de grille = 50 cm
@@ -676,10 +714,15 @@ function construireCouloir(c) {
     ajouter(linteau);
 
     let ouverture = 0; // 0 = fermée, 1 = ouverte
+    c.ouvertures.set(z, 0);
     ajouterAnimation((dt) => {
       const distance = Math.hypot(camera.position.x - xc, camera.position.z - z);
-      const cible = distance < DISTANCE_OUVERTURE_PORTE ? 1 : 0;
+      const verrouille = (c.verrouSas && !sasDebloque && z === c.zProche) ||
+        (c.verrouCasseBriques && !casseBriquesReussi) ||
+        (c.fermerPendantSas && transitionSas && z === c.zLoin);
+      const cible = !verrouille && distance < DISTANCE_OUVERTURE_PORTE ? 1 : 0;
       ouverture += (cible - ouverture) * Math.min(1, dt * 6);
+      c.ouvertures.set(z, ouverture);
       // La porte se rétracte vers le sol (sans traverser le plafond)
       const hauteur = Math.max(0.001, 1 - ouverture);
       porte.scale.y = hauteur;
@@ -727,8 +770,10 @@ function construireCouloir(c) {
     couleurs.set([col.r, col.g, col.b], i * 3);
   }
   const geoEtoiles = new THREE.BufferGeometry();
-  geoEtoiles.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geoEtoiles.setAttribute('position', new THREE.BufferAttribute(positions, 3).setUsage(THREE.DynamicDrawUsage));
   geoEtoiles.setAttribute('color', new THREE.BufferAttribute(couleurs, 3));
+  // Limites fixes : les étoiles restent toujours dans le volume du couloir.
+  geoEtoiles.boundingSphere = new THREE.Sphere(new THREE.Vector3(xc, y0 + H / 2, zc), Math.hypot(L, H, P) / 2);
   ajouter(
     new THREE.Points(
       geoEtoiles,
@@ -762,21 +807,32 @@ function construireSalle(salle) {
     return;
   }
 
+  if (salle.exterieur) {
+    const lumiere = salle.lumiere ?? {};
+    for (const [dx, dz] of [[0, 0], [-12, -8], [12, -8], [-12, 8], [12, 8], [0, -15]]) {
+      const lampe = new THREE.PointLight(lumiere.couleur ?? '#ffffff', lumiere.intensite ?? 60, 34);
+      lampe.position.set(salle.centre.x + dx, (salle.base ?? 0) + 7, salle.centre.z + dz);
+      ajouter(lampe);
+    }
+    construireDecor(THREE, salle, ajouter, ajouterAnimation, enregistrerDecor);
+    return;
+  }
+
   const y0 = salle.base ?? 0;
   const H = salle.hauteur;
   const { x: cx, z: cz } = salle.centre;
   const ronde = salle.forme === 'ronde';
 
+  const matTheme=(surface,couleur)=>{
+    const map=salle.ambiance?textureAmbiance(THREE,salle,surface):null;
+    return map?{map,color:'#ffffff'}:{color:couleur};
+  };
   const murMat = new THREE.MeshStandardMaterial({
-    color: salle.couleurMur,
-    roughness: 0.9,
+    ...matTheme('mur',salle.couleurMur), roughness: 0.88,
     side: ronde ? THREE.BackSide : THREE.FrontSide,
   });
-  const plafondMat = surfacePlate({
-    color: salle.couleurPlafond ?? salle.couleurMur,
-    roughness: 0.9,
-  });
-  const solMat = surfacePlate({ color: salle.couleurSol, roughness: 0.7 });
+  const plafondMat = surfacePlate({...matTheme('plafond',salle.couleurPlafond??salle.couleurMur),roughness:.9});
+  const solMat = surfacePlate({...matTheme('sol',salle.couleurSol),roughness:salle.ambiance==='digital'?.42:.76});
 
   ajouter(
     construireDalle(salle, salle.trousSol, -1, y0, solMat),
@@ -784,35 +840,57 @@ function construireSalle(salle) {
   );
 
   if (ronde) {
-    // Ouverture au sud (face au couloir) : le mur ne fait pas tout le tour
-    const ouverture = salle.ouverture ? salle.ouverture / salle.rayon : 0;
-    const mur = new THREE.Mesh(
-      new THREE.CylinderGeometry(salle.rayon, salle.rayon, H, 64, 1, true, ouverture / 2, Math.PI * 2 - ouverture),
-      murMat,
-    );
-    mur.position.set(cx, y0 + H / 2, cz);
-    ajouter(mur);
+    // Three.js mesure l'angle depuis le sud. Deux sections évitent de boucher
+    // la nouvelle sortie nord tout en conservant l'entrée historique.
+    const sud=(salle.ouverture??0)/salle.rayon/2;
+    const nord=(salle.ouvertureNord??0)/salle.rayon/2;
+    const arcs=nord ? [[sud,Math.PI-nord-sud],[Math.PI+nord,Math.PI-nord-sud]] : [[sud,Math.PI*2-2*sud]];
+    for (const [debut,arc] of arcs) {
+      const mur = new THREE.Mesh(new THREE.CylinderGeometry(salle.rayon,salle.rayon,H,Math.max(16,Math.ceil(64*arc/(Math.PI*2))),1,true,debut,arc),murMat);
+      mur.position.set(cx,y0+H/2,cz); ajouter(mur);
+    }
   } else {
-    const L = salle.largeur;
-    const P = salle.profondeur;
-    // [largeur, hauteur, profondeur, x, y, z]
-    const murs = [
-      [L, H, EPAISSEUR_MUR, cx, y0 + H / 2, cz - P / 2], // nord
-      [L, H, EPAISSEUR_MUR, cx, y0 + H / 2, cz + P / 2], // sud
-      [EPAISSEUR_MUR, H, P, cx - L / 2, y0 + H / 2, cz], // ouest
-      [EPAISSEUR_MUR, H, P, cx + L / 2, y0 + H / 2, cz], // est
-    ];
-    if (salle.ouvertSud) murs.splice(1, 1); // pas de mur au sud : passage vers la salle voisine
-    for (const [w, h, d, x, y, z] of murs) {
-      const mur = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), murMat);
-      mur.position.set(x, y, z);
-      ajouter(mur);
+    const L=salle.largeur, P=salle.profondeur;
+    const mur=(w,h,d,x,z)=>{
+      if(w<=0||d<=0)return;
+      const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),murMat);
+      mesh.position.set(x,y0+H/2,z);ajouter(mesh);
+    };
+    mur(EPAISSEUR_MUR,H,P,cx-L/2,cz);
+    mur(EPAISSEUR_MUR,H,P,cx+L/2,cz);
+    for(const [z,ouverture] of [[cz-P/2,salle.ouvertureNord??0],[cz+P/2,salle.ouvertSud?L:(salle.ouvertureSud??0)]]){
+      const pan=(L-ouverture)/2;
+      if(pan>0){mur(pan,H,EPAISSEUR_MUR,cx-(L+ouverture)/4,z);mur(pan,H,EPAISSEUR_MUR,cx+(L+ouverture)/4,z);}
+    }
+    for(const obstacle of salle.obstacles??[]){
+      if(!obstacle.socle&&!obstacle.rayon)mur(obstacle.largeur,H,obstacle.profondeur,cx+obstacle.x,cz+obstacle.z);
     }
   }
 
-  const lampe = new THREE.PointLight(0xfff1dd, 12, 0);
-  lampe.position.set(cx, y0 + H - 0.3, cz);
-  ajouter(lampe);
+  if(salle.ambiance==='digital'){
+    for(const a of [0,Math.PI/2,Math.PI,Math.PI*1.5]){
+      const x=2.2*Math.sin(a),z=-2.2*Math.cos(a);
+      const lampe=new THREE.PointLight(salle.lumiere.couleur,salle.lumiere.intensite*.76,9);
+      lampe.position.set(cx+x,y0+H-.7,cz+z);ajouter(lampe);
+    }
+  } else if(salle.decor && salle.decor!=='ascenseur'){
+    const p=salle.profondeur/3, x=salle.largeur/4;
+    for(const [dx,dz] of [[-x,-p],[x,-p],[-x,p],[x,p],[0,0]]){
+      const lampe=new THREE.PointLight(salle.lumiere?.couleur??'#ffffff',(salle.lumiere?.intensite??18)*.78,11);
+      lampe.position.set(cx+dx,y0+H-.8,cz+dz); ajouter(lampe);
+    }
+  } else {
+    const lampe=new THREE.PointLight(salle.lumiere?.couleur??0xfff1dd,salle.lumiere?.intensite??12,Math.max(salle.rayon??0,salle.largeur??0,salle.profondeur??0)*2);
+    lampe.position.set(cx,y0+H-.3,cz);ajouter(lampe);
+  }
+  ajouterAmbiance(THREE,salle,ajouter,ajouterAnimation,{arcSpirale,angleSpirale,solEn});
+  construireDecor(THREE,salle,ajouter,ajouterAnimation,enregistrerDecor);
+}
+
+// Un objet du décor devient cliquable comme l'œuvre qu'il représente.
+function enregistrerDecor(mesh,id){
+  const oeuvre=oeuvresParId.get(id);
+  if(oeuvre){mesh.userData.oeuvre=oeuvre;zoneEnConstruction.interactibles.push(mesh);}
 }
 
 // Rotation Y de la normale intérieure de chaque mur (la face de l'œuvre regarde vers la pièce)
@@ -824,7 +902,7 @@ function positionSurMur(salle, oeuvre) {
   const L = salle.largeur;
   const P = salle.profondeur;
   const { x: cx, z: cz } = salle.centre;
-  const r = DISTANCE_MUR_OEUVRE;
+  const r = DISTANCE_MUR_OEUVRE + (salle.forme === 'rectangle' ? EPAISSEUR_MUR / 2 : 0);
 
   if (salle.forme === 'anneau') {
     const s = oeuvre.angle ?? 0; // abscisse sur la spirale
@@ -841,7 +919,7 @@ function positionSurMur(salle, oeuvre) {
   if (salle.forme === 'ronde') {
     // angle 0 = côté nord, angles croissants vers l'est
     const a = oeuvre.angle ?? 0;
-    const rayon = salle.rayon - r;
+    const rayon = salle.rayon - r - 0.08;
     return { x: cx + rayon * Math.sin(a), z: cz - rayon * Math.cos(a), rot: -a };
   }
 
@@ -901,7 +979,6 @@ function decouper(ctx, texte, largeurMax) {
   return lignes;
 }
 
-const interactibles = [];
 const VITESSE_ETOILES = 10; // vitesse des étoiles dans le couloir (m/s)
 
 // Cadre : plastique translucide (style iMac), plastique coloré, ou bois sombre par défaut
@@ -924,6 +1001,25 @@ function materielCadre(cadre) {
   return new THREE.MeshStandardMaterial({ color: '#2b2118', roughness: 0.5 });
 }
 
+function chargerTexturePhoto(oeuvre){
+  const entry=toiles.get(oeuvre.id);
+  if(!entry)return;
+  const {toile}=entry, version=(versionsPhotos.get(oeuvre.id)??0)+1;
+  versionsPhotos.set(oeuvre.id,version);
+  textureLoader.load(oeuvre.image,texture=>{
+    if(versionsPhotos.get(oeuvre.id)!==version){texture.dispose();return;}
+    texture.colorSpace=THREE.SRGBColorSpace;
+    const image=texture.image;
+    if(image?.width&&image?.height){
+      const ratioCanvas=oeuvre.largeur/oeuvre.hauteur,ratioImage=image.width/image.height;
+      if(ratioImage>ratioCanvas){texture.repeat.x=ratioCanvas/ratioImage;texture.offset.x=(1-texture.repeat.x)/2;}
+      else {texture.repeat.y=ratioImage/ratioCanvas;texture.offset.y=(1-texture.repeat.y)/2;}
+    }
+    const avant=toile.material.map;
+    toile.material.map=texture;toile.material.emissiveMap=texture;
+    avant?.dispose();toile.material.needsUpdate=true;renduNecessaire=true;
+  },undefined,()=>console.warn('Image introuvable ou illisible (voir js/images.js) : '+oeuvre.image));
+}
 function construireOeuvre(oeuvre, salle) {
   const p = positionSurMur(salle, oeuvre);
   const base = p.sol ?? salle.base ?? 0;
@@ -939,28 +1035,22 @@ function construireOeuvre(oeuvre, salle) {
 
   const toile = new THREE.Mesh(
     new THREE.PlaneGeometry(oeuvre.largeur, oeuvre.hauteur),
-    new THREE.MeshStandardMaterial({ map: textureProvisoire(oeuvre), roughness: 0.6 }),
+    new THREE.MeshStandardMaterial({ map: oeuvre.archive ? textureArchive(THREE,oeuvre) : oeuvre.modele ? textureCartel(THREE,oeuvre) : textureProvisoire(oeuvre), roughness: 0.6, emissive: '#ffffff', emissiveIntensity: oeuvre.archive ? 0.5 : oeuvre.photo ? 0.45 : 0.28 }),
   );
+  toile.material.emissiveMap = toile.material.map;
+  if(oeuvre.archive||oeuvre.modele) affiches.set(oeuvre.id,toile.material.map.image);
   toile.position.z = 0.03;
   toile.userData.oeuvre = oeuvre;
 
-  // Vraie image si elle existe, sinon on garde la texture provisoire
+  // Image définie dans js/images.js : elle remplace le visuel provisoire.
   if (oeuvre.image) {
-    new THREE.TextureLoader().load(
-      oeuvre.image,
-      (texture) => {
-        texture.colorSpace = THREE.SRGBColorSpace;
-        toile.material.map = texture;
-        toile.material.needsUpdate = true;
-      },
-      undefined,
-      () => console.warn(`Image introuvable : ${oeuvre.image}`),
-    );
+    toiles.set(oeuvre.id,{toile,oeuvre});
+    chargerTexturePhoto(oeuvre);
   }
 
   groupe.add(cadre, toile);
   ajouter(groupe);
-  interactibles.push(toile);
+  zoneEnConstruction.interactibles.push(toile);
 
   // Spot dirigé sur l'œuvre
   const spot = new THREE.SpotLight(0xfff4e0, 25, 12, Math.PI / 7, 0.4, 1.5);
@@ -974,87 +1064,62 @@ function construireOeuvre(oeuvre, salle) {
 }
 
 
-// Objets physiques : socle + modèle simplifié qui tourne lentement (à remplacer par un vrai modèle 3D)
-function construireObjet(objet, salle) {
-  const s = objet.angle ?? 0;
-  const base = solEn(salle, s);
-  const a = angleSpirale(salle, s);
-  const r = objet.rayon ?? (salle.rayonInterieur + salle.rayonExterieur) / 2;
-  const x = salle.centre.x + r * Math.sin(a);
-  const z = salle.centre.z - r * Math.cos(a);
-
-  const socle = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.3, 0.34, 0.9, 32),
-    new THREE.MeshStandardMaterial({ color: '#d8dee8', metalness: 0.6, roughness: 0.3 }),
-  );
-  socle.position.set(x, base + 0.45, z);
-
-  const modele = new THREE.Mesh(
-    new THREE.BoxGeometry(0.42, 0.5, 0.18),
-    materielCadre({ style: 'translucide', couleur: objet.couleur ?? '#6fc3ff' }),
-  );
-  modele.position.set(x, base + 1.15, z);
-  modele.userData.oeuvre = objet;
-  interactibles.push(modele);
-  ajouterAnimation((dt) => {
-    modele.rotation.y += dt * 0.5;
-  });
-
-  const spot = new THREE.SpotLight(0xfff4e0, 15, 6, Math.PI / 8, 0.4, 1.5);
-  spot.position.set(x, base + salle.hauteur - 0.3, z);
-  spot.target.position.set(x, base + 1.15, z);
-  ajouter(socle, modele, spot, spot.target);
+// Objets historiques, avec un cartel et une maquette sélectionnable.
+function construireObjet(objet,salle){
+  const s=objet.angle??0;
+  const a=salle.forme==='anneau'?angleSpirale(salle,s):s;
+  const r=objet.rayon??3;
+  const base=salle.forme==='anneau'?solEn(salle,s):(salle.base??0);
+  const x=salle.centre.x+r*Math.sin(a),z=salle.centre.z-r*Math.cos(a);
+  const oeuvre=oeuvresParId.get(objet.reference)??objet;
+  const groupe=new THREE.Group();groupe.position.set(x,base,z);
+  const socle=new THREE.Mesh(new THREE.CylinderGeometry(.42,.46,.88,24),new THREE.MeshStandardMaterial({color:salle.ambiance==='retro'?'#6c6398':'#d6dfd9',metalness:.35,roughness:.35}));
+  socle.position.y=.44;groupe.add(socle);
+  const liser=new THREE.Mesh(new THREE.CylinderGeometry(.425,.425,.045,24),new THREE.MeshBasicMaterial({color:salle.neon??'#a1d1cb'}));
+  liser.position.y=.865;groupe.add(liser);
+  const modele=modeleHistorique(THREE,objet.modele);modele.position.y=1.48;
+  modele.scale.setScalar(.85);
+  modele.rotation.y=-a;
+  modele.traverse(mesh=>{if(mesh.isMesh){mesh.userData.oeuvre=oeuvre;zoneEnConstruction.interactibles.push(mesh);}});
+  groupe.add(modele);ajouter(groupe);
+  ajouterAnimation(dt=>{modele.rotation.y+=dt*.16;});
+  const spot=new THREE.SpotLight('#fff0dd',18,7,Math.PI/7,.4,1.5);
+  spot.position.set(x,base+salle.hauteur-.45,z);spot.target.position.set(x,base+1.4,z);
+  ajouter(spot,spot.target);
 }
 
 // ---------- Chargement par zones ----------
-// Une salle ou un couloir n'est dans la scène que lorsqu'on en a besoin : on charge la zone courante
-// et ce qui y est relié, et on décharge le reste (couloir : la salle d'arrivée est chargée, celle
-// d'origine est déchargée une fois la porte passée).
+// La zone courante et ses voisines immédiates restent chargées. Le reste est retiré
+// de la scène, mais conservé en cache pour éviter les reconstructions.
 // group, animations, lumieres et interactibles sont remplis à la première construction ;
 // ensuite la zone est seulement retirée de la scène ou remise (chargee = true/false)
 const zones = new Map(
   salles.map((s) => [s.id, { salle: s, group: null, animations: [], lumieres: [], interactibles: [], chargee: false }]),
 );
-let derniereSalle = null; // dernière salle visitée (hors couloir)
 
 // Tout le contenu d'une salle ou d'un couloir : géométrie, œuvres, objets
 function construireZone(salle) {
   construireSalle(salle);
-  for (const oeuvre of data.oeuvres) {
-    if (oeuvre.salle === salle.id) construireOeuvre(oeuvre, salle);
-  }
-  for (const objet of data.objets ?? []) {
-    if (objet.salle === salle.id) construireObjet(objet, salle);
-  }
+  const contenu = contenuParSalle.get(salle.id);
+  for (const oeuvre of contenu.oeuvres) construireOeuvre(oeuvre, salle);
+  for (const objet of contenu.objets) construireObjet(objet, salle);
 }
 
 function chargerZone(zone) {
   if (!zone.group) {
-    // Première fois : construction complète
     zone.group = new THREE.Group();
-    const avant = interactibles.length;
     zoneEnConstruction = zone;
-    construireZone(zone.salle);
-    zoneEnConstruction = null;
-    zone.interactibles = interactibles.slice(avant);
-    scene.add(zone.group);
-    renderer.compile(scene, camera); // compile les shaders maintenant, pas pendant la visite
-  } else {
-    // Déjà construite : on la remet simplement dans la scène
-    interactibles.push(...zone.interactibles);
-    scene.add(zone.group);
+    try { construireZone(zone.salle); }
+    finally { zoneEnConstruction = null; }
   }
+  scene.add(zone.group);
   zone.chargee = true;
 }
 
 function dechargerZone(zone) {
-  // On retire la zone de la scène et de la détection de clic, sans la détruire
+  // On retire la zone de la scène, sans la détruire
   // (la reconstruire à chaque passage causait un lag)
   scene.remove(zone.group);
-  for (const objet of zone.interactibles) {
-    const i = interactibles.indexOf(objet);
-    if (i >= 0) interactibles.splice(i, 1);
-  }
   zone.chargee = false;
 }
 
@@ -1062,72 +1127,76 @@ function dechargerZone(zone) {
 // du visiteur. Les lumières d'une zone ne passent pas à travers une porte fermée : une zone
 // voisine n'est éclairée que si sa porte est assez ouverte pour la voir.
 function zonesVoulues() {
-  const salle = trouverSalle(camera.position.x, camera.position.z, etageJoueur);
+  const salle = positionJoueur?.salle;
   if (!salle) return null;
-
   const voulues = new Set([salle.id]);
   const actives = new Set([salle.id]);
-  if (salle.forme !== 'couloir') {
-    derniereSalle = salle.id;
-    // Pièces voisines (ex. pièce précédente, séparée par une porte de garage) : chargées en permanence,
-    // éclairées seulement si la porte est levée
-    for (const id of salle.voisines ?? []) {
+  for (const id of navigation.voisins.get(salle.id) ?? []) {
+    const voisine = sallesParId.get(id);
+    if (!voisine) continue;
+    if (salle.forme === 'couloir') {
+      // Garder les deux extrémités chargées : demi-tour sans reconstruction.
       voulues.add(id);
-      if (salle.garageOuvert || zones.get(id)?.salle.garageOuvert) actives.add(id);
+      const seuil = id === salle.entree ? salle.zProche : salle.zLoin;
+      if (Math.abs(camera.position.z - seuil) < DISTANCE_OUVERTURE_PORTE + 0.5) actives.add(id);
+    } else {
+      voulues.add(id);
+      if (voisine.forme === 'couloir') {
+        actives.add(id);
+        const seuil = voisine.entree === salle.id ? voisine.zProche : voisine.zLoin;
+        const distance = Math.hypot(camera.position.x - (voisine.x0 + voisine.x1) / 2, camera.position.z - seuil);
+        const autre = voisine.entree === salle.id ? voisine.sortie : voisine.entree;
+        if (distance < DISTANCE_PRECHARGEMENT && zones.has(autre)) voulues.add(autre);
+      } else if (salle.garageOuvert || voisine.garageOuvert) actives.add(id);
     }
-    for (const s of salles) {
-      if (s.forme !== 'couloir' || (s.entree !== salle.id && s.sortie !== salle.id)) continue;
-      voulues.add(s.id);
-      // Préchargement : la salle au bout du couloir est prête avant d'y arriver
-      const suivante = s.entree === salle.id ? s.sortie : s.entree;
-      const porteProche = s.entree === salle.id ? s.zProche : s.zLoin;
-      if (Math.abs(camera.position.z - porteProche) < DISTANCE_PRECHARGEMENT) voulues.add(suivante);
-    }
-    return { voulues, actives };
   }
-
-  // Dans le couloir : la salle d'arrivée est chargée ; la salle d'origine reste chargée
-  // seulement tant qu'on est près de sa porte
-  const origine = derniereSalle === salle.sortie ? salle.sortie : salle.entree;
-  const destination = origine === salle.entree ? salle.sortie : salle.entree;
-  const porteOrigine = origine === salle.entree ? salle.zProche : salle.zLoin;
-  const porteDestination = origine === salle.entree ? salle.zLoin : salle.zProche;
-  const distOrigine = Math.abs(camera.position.z - porteOrigine);
-  const distDestination = Math.abs(camera.position.z - porteDestination);
-
-  voulues.add(destination);
-  if (distOrigine < DISTANCE_GARDER_ORIGINE) voulues.add(origine);
-  if (distOrigine < DISTANCE_OUVERTURE_PORTE) actives.add(origine);
-  if (distDestination < DISTANCE_OUVERTURE_PORTE) actives.add(destination);
+  if (trajet) voulues.add(trajet.etat.niveaux[trajet.cible].id);
   return { voulues, actives };
+}
+
+// Recycle les six sources ponctuelles et les deux spots les plus proches.
+// Les sources non sélectionnées ne sont pas envoyées au GPU.
+function mettreAJourLumieres(actives) {
+  const points = [], spots = [];
+  for (const id of actives) {
+    const zone = zones.get(id);
+    if (!zone?.chargee) continue;
+    for (const source of zone.lumieres) {
+      (source.isSpotLight ? spots : points).push(source);
+    }
+  }
+  const score = l => l.position.distanceToSquared(camera.position);
+  for (const [pool, sources] of [[pointsPool, points], [spotsPool, spots]]) {
+    sources.sort((a, b) => score(a) - score(b));
+    pool.forEach((lampe, i) => {
+      const source = sources[i];
+      if (!source) { lampe.intensity = 0; return; }
+      lampe.position.copy(source.position);
+      lampe.color.copy(source.color);
+      lampe.distance = source.distance;
+      lampe.decay = source.decay;
+      lampe.intensity = source.intensity;
+      if (lampe.isSpotLight) {
+        lampe.angle = source.angle;
+        lampe.penumbra = source.penumbra;
+        lampe.target.position.copy(source.target.position);
+      }
+    });
+  }
 }
 
 function mettreAJourZones() {
   const etat = zonesVoulues();
   if (!etat) return;
   const { voulues, actives } = etat;
-
   for (const zone of zones.values()) {
     if (zone.chargee && !voulues.has(zone.salle.id)) dechargerZone(zone);
   }
   for (const id of voulues) {
     const zone = zones.get(id);
-    if (zone.chargee) continue;
-    const dejaConstruite = zone.group !== null;
-    chargerZone(zone);
-    // Une construction complète par image, pour étaler le travail
-    if (!dejaConstruite) break;
+    if (zone && !zone.chargee) chargerZone(zone);
   }
-
-  // Lumières : on règle l'intensité (et non la visibilité) pour ne pas recompiler les shaders
-  for (const zone of zones.values()) {
-    // Le couloir reste éclairé dès qu'il est chargé (on le voit depuis la salle 1) ;
-    // les salles ne sont éclairées que lorsqu'elles sont visibles, pour ne pas traverser les portes
-    const allumees = zone.chargee && (zone.salle.forme === 'couloir' || actives.has(zone.salle.id));
-    for (const lumiere of zone.lumieres) {
-      lumiere.intensity = allumees ? lumiere.userData.intensiteOrigine : 0;
-    }
-  }
+  mettreAJourLumieres(actives);
 }
 
 // ---------- Ascenseurs ----------
@@ -1180,7 +1249,7 @@ function dansCabine(etat) {
 // Ascenseur utilisable tout de suite : le visiteur est dedans, au même étage que la cabine
 function ascenseurAccessible() {
   if (trajet) return null;
-  return etatsAscenseurs.find((e) => e.etage === etageJoueur && dansCabine(e)) ?? null;
+  return etatsAscenseurs.find((e) => (e.niveaux[e.etage].etage ?? 0) === etageJoueur && dansCabine(e)) ?? null;
 }
 
 function demarrerTrajet(etat) {
@@ -1215,73 +1284,20 @@ function mettreAJourTrajet() {
 
   if (t >= 1) {
     trajet.etat.etage = trajet.cible;
-    etageJoueur = trajet.cible;
+    const salle = trajet.etat.niveaux[trajet.cible];
+    etageJoueur = salle.etage ?? 0;
+    positionJoueur = { salle, s: 0 };
     trajet = null;
   }
 }
 
-// La caméra suit le sol de la spirale (la hauteur dépend de l'endroit où l'on se trouve)
+// ---------- Déplacements ----------
 function suivreSol() {
-  if (trajet) return;
-  const salle = trouverSalle(camera.position.x, camera.position.z, etageJoueur);
-  if (!salle) return;
-  const sol = salle.spirale ? solEn(salle, sJoueur) : (salle.base ?? 0);
-  camera.position.y = sol + HAUTEUR_YEUX;
+  if (trajet || !positionJoueur) return;
+  sJoueur = positionJoueur.s;
+  camera.position.y = solEn(positionJoueur.salle, sJoueur) + HAUTEUR_YEUX;
 }
 
-// ---------- Collisions ----------
-// Vrai si (x, z) est dans la salle de l'étage donné, à MARGE des murs
-function dansUneSalle(x, z, etage) {
-  return salles.some((s) => {
-    if ((s.etage ?? 0) !== etage) return false;
-    if (s.forme === 'couloir') {
-      // Le couloir se prolonge au-delà de zLoin dans la salle ronde (son ouverture) : sans ça, il y a une zone bloquée
-      return (
-        x >= s.x0 + MARGE &&
-        x <= s.x1 - MARGE &&
-        z >= s.zLoin - RECOUVREMENT_COULOIR &&
-        z <= s.zProche + RECOUVREMENT_COULOIR
-      );
-    }
-    const dx = x - s.centre.x;
-    const dz = z - s.centre.z;
-    if (s.forme === 'ronde') return Math.hypot(dx, dz) <= s.rayon - MARGE;
-    if (s.forme === 'anneau') {
-      const r = Math.hypot(dx, dz);
-      return r <= s.rayonExterieur - MARGE && r >= s.rayonInterieur + MARGE;
-    }
-    // Pièce avec passage au sud (porte de garage) : la limite sud ne s'ouvre que quand la porte est levée
-    const demiP = s.profondeur / 2;
-    const sud = s.ouvertSud && s.garageOuvert ? demiP + RECOUVREMENT_GARAGE : demiP - MARGE;
-    return Math.abs(dx) <= s.largeur / 2 - MARGE && dz >= -(demiP - MARGE) && dz <= sud;
-  });
-}
-
-// Nom du lieu où se trouve le visiteur (pour le debug)
-function infoLieu() {
-  const salle = trouverSalle(camera.position.x, camera.position.z, etageJoueur);
-  if (salle) return salle.nom;
-  if (etatsAscenseurs.some((e) => dansCabine(e))) return 'ascenseur';
-  return 'aucune (couloir)';
-}
-
-// Salle dans laquelle se trouve (x, z) à l'étage donné, ou null (couloir, cabine…)
-function trouverSalle(x, z, etage) {
-  return salles.find((s) => {
-    if ((s.etage ?? 0) !== etage) return false;
-    if (s.forme === 'couloir') return x >= s.x0 && x <= s.x1 && z >= s.zLoin && z <= s.zProche;
-    const dx = x - s.centre.x;
-    const dz = z - s.centre.z;
-    if (s.forme === 'ronde') return Math.hypot(dx, dz) <= s.rayon;
-    if (s.forme === 'anneau') {
-      const r = Math.hypot(dx, dz);
-      return r <= s.rayonExterieur && r >= s.rayonInterieur;
-    }
-    return Math.abs(dx) <= s.largeur / 2 && Math.abs(dz) <= s.profondeur / 2;
-  }) ?? null;
-}
-
-// ---------- Déplacement ----------
 function mettreAJourDeplacement(dt) {
   const avant =
     (touchesEnfoncees.KeyW || touchesEnfoncees.ArrowUp ? 1 : 0) -
@@ -1289,116 +1305,187 @@ function mettreAJourDeplacement(dt) {
   const droite =
     (touchesEnfoncees.KeyD || touchesEnfoncees.ArrowRight ? 1 : 0) -
     (touchesEnfoncees.KeyA || touchesEnfoncees.ArrowLeft ? 1 : 0);
-  if (avant === 0 && droite === 0) return;
-
-  // Normalise la diagonale pour ne pas aller plus vite en diagonale
-  const pas = (VITESSE * dt) / Math.hypot(avant, droite);
-
-  const ancienX = camera.position.x;
-  const ancienZ = camera.position.z;
+  if (!avant && !droite) return false;
+  const pas = VITESSE * dt / Math.hypot(avant, droite);
+  const { x, z } = camera.position;
+  // PointerLockControls se sert de la matrice caméra (y compris les rotations souris).
+  camera.updateMatrix();
   controls.moveForward(avant * pas);
   controls.moveRight(droite * pas);
-
-  // Collisions : on glisse le long des murs si un seul axe est bloqué
-  const nx = camera.position.x;
-  const nz = camera.position.z;
-  if (!dansUneSalle(nx, nz, etageJoueur)) {
-    if (dansUneSalle(nx, ancienZ, etageJoueur)) camera.position.z = ancienZ;
-    else if (dansUneSalle(ancienX, nz, etageJoueur)) camera.position.x = ancienX;
-    else {
-      camera.position.x = ancienX;
-      camera.position.z = ancienZ;
+  const nx = camera.position.x, nz = camera.position.z;
+  // Essayer la diagonale, puis chaque axe séparément pour glisser le long du mur.
+  for (const [px, pz] of [[nx, nz], [nx, z], [x, nz]]) {
+    const suivant = navigation.avancer(positionJoueur, x, z, px, pz);
+    if (suivant) {
+      camera.position.x = px;
+      camera.position.z = pz;
+      positionJoueur = suivant;
+      return px !== x || pz !== z;
     }
   }
-
-  // Spirale : on ne peut ni revenir avant l'entrée A, ni dépasser la sortie B
-  const salle = trouverSalle(camera.position.x, camera.position.z, etageJoueur);
-  if (salle?.spirale) {
-    if (salle !== salleSpirale) {
-      // Entrée dans la spirale (depuis un couloir) : on se place au bout le plus proche, A ou B
-      salleSpirale = salle;
-      const distA = distanceAuPointSpirale(salle, 0, camera.position.x, camera.position.z);
-      const distB = distanceAuPointSpirale(salle, arcSpirale(salle), camera.position.x, camera.position.z);
-      sJoueur = paramSpirale(salle, camera.position.x, camera.position.z, distA <= distB ? 0 : arcSpirale(salle));
-    }
-    const s = paramSpirale(salle, camera.position.x, camera.position.z, sJoueur);
-    if (s < 0 || s > arcSpirale(salle)) {
-      camera.position.x = ancienX;
-      camera.position.z = ancienZ;
-    } else {
-      sJoueur = s;
-    }
-  } else {
-    salleSpirale = null;
-  }
+  camera.position.x = x;
+  camera.position.z = z;
+  return false;
 }
 
-// Distance (m) entre (x, z) et le point de la spirale d'abscisse s, à mi-rayon
-function distanceAuPointSpirale(salle, s, x, z) {
-  const r = (salle.rayonInterieur + salle.rayonExterieur) / 2;
-  const a = angleSpirale(salle, s);
-  return Math.hypot(x - (salle.centre.x + r * Math.sin(a)), z - (salle.centre.z - r * Math.cos(a)));
+function infoLieu() { return positionJoueur?.salle.nom ?? 'aucune'; }
+
+// Le visiteur est-il devant la borne du casse-briques ?
+function devantBorne() {
+  const salle = positionJoueur?.salle;
+  if (!salle?.borne || lienCoupe) return false;
+  const bx = salle.centre.x + salle.borne.x, bz = salle.centre.z + salle.borne.z;
+  return Math.hypot(camera.position.x - bx, camera.position.z - bz) < 2.4;
 }
 
 // ---------- Interaction avec les œuvres ----------
+const impacts = [];
+let dernierTexte = null;
 function mettreAJourSurvol() {
+  camera.updateMatrixWorld();
   raycaster.setFromCamera(centreEcran, camera);
-  const impact = raycaster.intersectObjects(interactibles, false)[0];
+  impacts.length = 0;
+  raycaster.intersectObjects(zones.get(positionJoueur?.salle.id)?.interactibles ?? [], false, impacts);
+  const impact = impacts[0];
   oeuvreSurvolee = impact ? impact.object : null;
 
   const etat = ascenseurAccessible();
   let texte = null;
   if (oeuvreSurvolee) {
     texte = `Cliquer pour voir : ${oeuvreSurvolee.userData.oeuvre.titre}`;
+  } else if(devantBorne()) {
+    texte=casseBriquesReussi?'Porte ouverte : Mars vous attend au nord':'Appuyez sur E : jouer au casse-briques';
+  } else if(positionJoueur?.salle.sas && !sasDebloque && !transitionSas) {
+    texte='Appuyez sur E pour activer l’ascenseur';
   } else if (etat) {
     const cible = etat.niveaux[(etat.etage + 1) % etat.niveaux.length];
     texte = `Appuyer sur E : aller à ${cible.nom}`;
   }
 
-  if (texte) {
-    dom.hint.textContent = texte;
-    dom.hint.hidden = false;
-  } else {
-    dom.hint.hidden = true;
+  if (texte !== dernierTexte) {
+    dom.hint.textContent = texte ?? '';
+    dernierTexte = texte;
   }
+  if (guideOuvert) texte = null;
+  if (dom.hint.hidden !== !texte) dom.hint.hidden = !texte;
 }
 
 function ouvrirInfo(oeuvre) {
+  infoActuelle=oeuvre;
   dom.infoTitre.textContent = oeuvre.titre;
   dom.infoAuteur.textContent = oeuvre.auteur ?? '';
-  dom.infoAnnee.textContent = oeuvre.annee ?? '';
+  const annee=Number(oeuvre.annee);
+  dom.infoAnnee.textContent = oeuvre.archive&&sasDebloque&&annee>=2029
+    ? `${oeuvre.annee} (Terre) · M+${(annee-2026)*2} ans` : (oeuvre.annee??'');
   dom.infoDescription.textContent = oeuvre.description ?? '';
-  if (oeuvre.image) {
-    dom.infoImage.src = oeuvre.image;
+  if(oeuvre.archive) archivesVues.add(oeuvre.id);
+  mettreAJourHud(true);
+  const affiche = affiches.get(oeuvre.id);
+  if (oeuvre.image || affiche?.toDataURL) {
+    dom.infoImage.src = oeuvre.image ? oeuvre.image : affiche.toDataURL('image/png');
     dom.infoImage.alt = oeuvre.titre;
     dom.infoImage.hidden = false;
   } else {
     dom.infoImage.hidden = true;
+    dom.infoImage.removeAttribute('src');
   }
 
+  dom.final.hidden = !oeuvre.final;
   panneauOuvert = true;
   dom.info.hidden = false;
   controls.unlock();
 }
 
 function fermerInfo() {
+  infoActuelle=null;
   dom.info.hidden = true;
   panneauOuvert = false;
+  dom.start.hidden = false;
+  dom.btnStart.textContent = 'Reprendre la visite';
   controls.lock();
 }
 
+// ---------- Lunettes connectées (Musk) : l'interface est gérée par js/guide.js ----------
+// La souris reste verrouillée pendant la saisie : on regarde autour de soi, on ne marche pas.
+function descriptionLieu(salle) {
+  return {
+    id: salle.id,
+    nom: salle.forme === 'couloir' ? 'Couloir' : salle.nom,
+    periode: salle.periode ?? '',
+    accent: salle.neon ?? '#81ddc9',
+  };
+}
+
+function ouvrirGuide(mode = 'saisie') {   // 'saisie' (T), 'jeux' (J) ou 'casse-briques' (E devant la borne)
+  const salle = positionJoueur?.salle;
+  if (!salle) return;
+  guideOuvert = true;
+  reinitialiserTouches();
+  dom.hint.hidden = true;
+  document.dispatchEvent(new CustomEvent('musee:guide-ouvrir', { detail: { ...descriptionLieu(salle), mode } }));
+}
+
+function fermerGuide() {
+  guideOuvert = false;
+  reinitialiserTouches();
+}
+document.addEventListener('musee:guide-ferme', fermerGuide);
+document.addEventListener('musee:casse-briques-reussi', () => {
+  casseBriquesReussi = true;
+  dom.narration.textContent = 'SORTIE DÉVERROUILLÉE — Mars vous attend au nord.';
+  dom.narration.hidden = false; dom.narration.classList.remove('glitch');
+  narrationTemps = 5;
+  mettreAJourHud(true);
+  renduNecessaire = true;
+});
+document.addEventListener('musee:lien-coupe', () => {
+  lienCoupe = true;
+  dom.narration.textContent = 'Lien Neuralink terminé. Fin de la visite — merci d’être venu.';
+  dom.narration.hidden = false; dom.narration.classList.add('glitch');
+  narrationTemps = 7;
+  dom.recommencer.hidden = false;
+  mettreAJourHud(true);
+});
+
 // ---------- Événements ----------
-dom.btnStart.addEventListener('click', () => controls.lock());
+function verrouiller() {
+  dom.status.textContent = '';
+  try { controls.lock(); }
+  catch (error) { dom.status.textContent = 'Le verrouillage de la souris a échoué. Réessayez.'; }
+}
+dom.btnStart.addEventListener('click', verrouiller);
+document.addEventListener('pointerlockerror', () => {
+  if (!panneauOuvert) {
+    dom.start.hidden = false;
+    dom.status.textContent = 'Impossible de verrouiller la souris. Cliquez pour réessayer.';
+  }
+});
+function reinitialiserTouches() {
+  for (const k in touchesEnfoncees) touchesEnfoncees[k] = false;
+}
+window.addEventListener('blur', reinitialiserTouches);
+document.addEventListener('visibilitychange', reinitialiserTouches);
 dom.infoClose.addEventListener('click', fermerInfo);
+dom.rejouer.addEventListener('click', () => { window.location.href = window.location.pathname; });
+dom.recommencer.addEventListener('click', () => { window.location.href = window.location.pathname; });
 
 controls.addEventListener('lock', () => {
+  reinitialiserTouches();
   dom.start.hidden = true;
+  dom.status.textContent = '';
   dom.crosshair.hidden = false;
+  dom.hud.hidden = false;
+  mettreAJourHud(true);
 });
 
 controls.addEventListener('unlock', () => {
+  if (guideOuvert) {
+    guideOuvert = false;
+    document.dispatchEvent(new CustomEvent('musee:guide-annule'));
+  }
   dom.crosshair.hidden = true;
   dom.hint.hidden = true;
+  dom.hud.hidden = true;
   // Les touches peuvent être "coincées" si on relâche pendant le verrouillage
   for (const k in touchesEnfoncees) touchesEnfoncees[k] = false;
   if (!panneauOuvert) {
@@ -1409,57 +1496,54 @@ controls.addEventListener('unlock', () => {
 
 // On utilise event.code (position physique) : ZQSD en AZERTY fonctionne grâce à KeyW/KeyA/KeyS/KeyD
 document.addEventListener('keydown', (e) => {
-  touchesEnfoncees[e.code] = true;
-  if (e.code === 'Escape' && panneauOuvert) fermerInfo();
-  if (e.code === 'KeyE' && !e.repeat && controls.isLocked) {
-    const etat = ascenseurAccessible();
-    if (etat) demarrerTrajet(etat);
+  // Lunettes ouvertes, ou touche déjà utilisée par les lunettes (ex. J qui ferme les mini-jeux)
+  if (guideOuvert || e.defaultPrevented) return;
+  if ((e.code === 'KeyT' || e.code === 'KeyJ') && !e.repeat && controls.isLocked && !panneauOuvert && !transitionSas && !trajet && !lienCoupe) {
+    e.preventDefault(); // évite d'écrire « t » dans la ligne de saisie
+    ouvrirGuide(e.code === 'KeyJ' ? 'jeux' : 'saisie');
+    return;
   }
-  if (e.code === 'F3') dom.debug.hidden = !dom.debug.hidden; // DEBUG
+  if (e.code === 'Escape' && panneauOuvert) { fermerInfo(); return; }
+  if (controls.isLocked && !panneauOuvert) {
+    touchesEnfoncees[e.code] = true;
+    if (e.code.startsWith('Arrow')) e.preventDefault();
+  }
+  if (e.code === 'KeyE' && !e.repeat && controls.isLocked) {
+    if (devantBorne() && !casseBriquesReussi && !panneauOuvert) {
+      ouvrirGuide('casse-briques');
+    } else if(positionJoueur?.salle.sas && !sasDebloque && !transitionSas) {
+      transitionSas={temps:0};reinitialiserTouches();
+      dom.narration.textContent='ASCENSEUR — recalage des horloges…';
+      dom.narration.hidden=false;dom.narration.classList.add('glitch');
+      narrationTemps=5;
+    } else {
+      const etat = ascenseurAccessible();
+      if (etat) demarrerTrajet(etat);
+    }
+  }
+  if (e.code === 'F3' && !e.repeat) { e.preventDefault(); dom.debug.hidden = !dom.debug.hidden; renduNecessaire = true; } // DEBUG
 });
 document.addEventListener('keyup', (e) => {
   touchesEnfoncees[e.code] = false;
 });
 
-// DEBUG : compteurs pour comprendre ce qui se passe
-const debug = { souris: 0, dx: 0, dy: 0, dernierEvent: '' };
-document.addEventListener('mousemove', (e) => {
-  debug.souris++;
-  debug.dx = e.movementX;
-  debug.dy = e.movementY;
-});
-document.addEventListener('keydown', (e) => { debug.dernierEvent = `keydown ${e.code}`; });
-document.addEventListener('keyup', (e) => { debug.dernierEvent = `keyup ${e.code}`; });
 
-document.addEventListener('mousedown', () => {
-  if (controls.isLocked && oeuvreSurvolee) {
-    ouvrirInfo(oeuvreSurvolee.userData.oeuvre);
-  }
+
+document.addEventListener('mousedown', (e) => {
+  if (e.button !== 0 || !controls.isLocked || panneauOuvert || guideOuvert || transitionSas) return;
+  mettreAJourSurvol();
+  if (oeuvreSurvolee) ouvrirInfo(oeuvreSurvolee.userData.oeuvre);
 });
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, ratioMax, Math.sqrt(2500000 / (window.innerWidth * window.innerHeight))));
   renderer.setSize(window.innerWidth, window.innerHeight);
+  renduNecessaire = true;
 });
 
-// Construit toutes les zones une par une pendant que le visiteur est sur l'écran d'accueil.
-// Ensuite, les passages de porte ne font plus que remettre une zone déjà prête dans la scène.
-function prechargerZones() {
-  const attente = [...zones.values()];
-  const suivante = () => {
-    const zone = attente.shift();
-    if (!zone) return;
-    if (!zone.group) {
-      const etaitChargee = zone.chargee;
-      chargerZone(zone);
-      if (!etaitChargee) dechargerZone(zone);
-    }
-    setTimeout(suivante, 0);
-  };
-  setTimeout(suivante, 0);
-}
-prechargerZones();
+
 
 // ---------- Point de départ (paramètre ?salle=) ----------
 // ?salle=salle-2, ?salle=Salle%202 ou ?salle=salle-ronde : la visite commence dans cette salle.
@@ -1470,7 +1554,8 @@ function placerDepart() {
   const brut = new URLSearchParams(window.location.search).get('salle');
   if (!brut) return;
   const demande = normaliserSalle(brut);
-  const salle = salles.find((s) => normaliserSalle(s.id) === demande || normaliserSalle(s.nom) === demande);
+  const alias={ 'salle-2':'salle-ronde','salle-1':'salle-1' };
+  const salle = salles.find((s) => normaliserSalle(s.id) === (alias[demande]??demande) || normaliserSalle(s.nom) === demande);
   if (!salle) {
     console.warn(`Salle inconnue dans ?salle= : ${demande}`);
     return;
@@ -1488,7 +1573,7 @@ function placerDepart() {
     z = salle.centre.z - r * Math.cos(a);
     regard = Math.atan2(-Math.cos(a), -Math.sin(a));
     sJoueur = s;
-    salleSpirale = salle;
+
   } else if (salle.forme === 'couloir') {
     x = (salle.x0 + salle.x1) / 2;
     z = (salle.zLoin + salle.zProche) / 2;
@@ -1497,39 +1582,135 @@ function placerDepart() {
   camera.position.set(x, HAUTEUR_YEUX, z);
   camera.rotation.y = regard;
   etageJoueur = salle.etage ?? 0;
+  positionJoueur = { salle, s: salle.forme === 'anneau' ? sJoueur : 0 };
+  // L'accès direct de débogage ne force pas à refaire le sas.
+  if(salle.centre?.z < -52 || salle.zProche < -52) sasDebloque=true;
+  if(salle.centre?.z < -158 || salle.zProche <= -158) casseBriquesReussi=true;
   suivreSol();
 }
 placerDepart();
+positionJoueur ??= navigation.trouver(camera.position.x, camera.position.z, etageJoueur);
+suivreSol();
+mettreAJourZones();
+// Au démarrage, seule la région autour du joueur est construite. Pas de compile
+// synchrone répétée et pas de préchargement aveugle du musée complet.
+dom.status.textContent = '';
+dom.btnStart.disabled = false;
+
+// ---------- Interface narrative ----------
+function mettreAJourHud(force=false){
+  const salle=positionJoueur?.salle;
+  if(!salle)return;
+  if(salle.id===derniereSalleHud&&!force)return;
+  const nouvelle=salle.id!==derniereSalleHud;
+  derniereSalleHud=salle.id;
+  dom.hudSalle.textContent=salle.nom;
+  if(nouvelle)document.dispatchEvent(new CustomEvent('musee:lieu',{detail:descriptionLieu(salle)}));
+  dom.hud.style?.setProperty?.('--accent-salle',salle.neon??'#81ddc9');
+  const debut=Number(salle.periode?.match(/^\d{4}/)?.[0]);
+  const doubleHorloge=sasDebloque&&Number.isFinite(debut)&&salle.decor!=='backrooms'&&debut>=2029;
+  dom.hudPeriode.textContent=doubleHorloge?`${salle.periode} T · M+${(debut-2026)*2} ans`:salle.periode??'Musée des mémoires';
+  dom.hudProgression.textContent=`Archives du futur : ${archivesVues.size}/${totalArchives}`;
+  if(salle.sas) dom.objectif.textContent=sasDebloque?'Porte ouverte — avancez vers les archives':'Entrez dans la cabine et appuyez sur E';
+  else if(salle.decor==='backrooms')dom.objectif.textContent='Trouvez la sortie au nord · les archives sont corrompues';
+  else if(salle.decor==='cassebriques')dom.objectif.textContent=casseBriquesReussi?'Porte ouverte — sortez sur Mars':'Gagnez au casse-briques (E devant la borne) pour ouvrir la porte';
+  else if(salle.decor==='mars-exterieur')dom.objectif.textContent=lienCoupe?'Fin de la visite · Échap puis « Recommencer la visite » pour rejouer':'Fin de la visite · profitez de la colonie';
+  else dom.objectif.textContent=salle.forme==='couloir'?'Suivez le passage':'Explorez les œuvres, puis suivez le passage';
+  if(nouvelle && salle.intro){
+    dom.narration.textContent=salle.intro;
+    dom.narration.hidden=false;
+    dom.narration.classList.toggle('glitch',salle.decor==='backrooms');
+    narrationTemps=5;
+  }
+}
+function mettreAJourRecit(dt){
+  if(transitionSas){
+    transitionSas.temps+=dt;
+    const t=transitionSas.temps;
+    if(t>1.0&&t<2.1)dom.narration.textContent='ERREUR // 2026… 2052… synchronisation impossible';
+    if(t>=3.0){
+      transitionSas=null;sasDebloque=true;reinitialiserTouches();
+      dom.narration.textContent='Porte déverrouillée. Destination inconnue.';
+      dom.narration.hidden=false;narrationTemps=4;
+      mettreAJourHud(true);
+    }
+  }
+  if(narrationTemps>0){
+    narrationTemps-=dt;
+    if(narrationTemps<=0&&!transitionSas){dom.narration.hidden=true;dom.narration.classList.remove('glitch');}
+  }
+}
 
 // ---------- Boucle ----------
 const horloge = new THREE.Clock();
+let contextePerdu = false;
+let etaitActif = false;
+let tempsSurvol = 0, tempsZones = 0, tempsDebug = 0;
+let derniereZone = positionJoueur?.salle.id;
+controls.addEventListener('lock', () => { renduNecessaire = true; });
+controls.addEventListener('unlock', () => { renduNecessaire = true; });
+document.addEventListener('visibilitychange', () => { renduNecessaire = true; });
+renderer.domElement.addEventListener('webglcontextlost', e => {
+  e.preventDefault();
+  contextePerdu = true;
+  controls.unlock();
+  dom.status.textContent = 'Contexte 3D perdu : rechargez la page pour reprendre.';
+  dom.btnStart.disabled = true;
+});
+renderer.domElement.addEventListener('webglcontextrestored', () => {
+  contextePerdu = false;
+  dom.status.textContent = '';
+  dom.btnStart.disabled = false;
+  renduNecessaire = true;
+});
 
 renderer.setAnimationLoop(() => {
-  const dt = Math.min(horloge.getDelta(), 0.05); // évite les sauts après un onglet en veille
+  const dt = Math.min(horloge.getDelta(), 0.05);
+  if (document.hidden || contextePerdu) return;
+  const actif = controls.isLocked && !panneauOuvert;
+  // Menu, pause ou fiche d'œuvre : une seule image, pas un rendu GPU permanent.
+  if (!actif && !trajet && !renduNecessaire && !etaitActif) return;
+  etaitActif = actif;
   mettreAJourTrajet();
-  for (const zone of zones.values()) {
-    if (zone.chargee) for (const anim of zone.animations) anim(dt);
-  }
-  if (controls.isLocked) {
-    if (!trajet) mettreAJourDeplacement(dt);
-    mettreAJourSurvol();
-  }
+  if (actif)mettreAJourRecit(dt);
+  if (actif && !trajet && !transitionSas) mettreAJourDeplacement(dt);
+  if (actif)mettreAJourHud();
   suivreSol();
-  mettreAJourZones();
-  renderer.render(scene, camera);
 
-  // DEBUG
-  if (!dom.debug.hidden) {
-    const touches = Object.keys(touchesEnfoncees).filter((k) => touchesEnfoncees[k]).join(', ') || '—';
+  for (const zone of zones.values()) {
+    if (zone.chargee && (actif || trajet)) {
+      for (const anim of zone.animations) anim(dt);
+    }
+  }
+  tempsZones += dt;
+  const id = positionJoueur?.salle.id;
+  if (id !== derniereZone || tempsZones >= 0.12 || renduNecessaire) {
+    mettreAJourZones();
+    derniereZone = id;
+    tempsZones = 0;
+  }
+  renderer.render(scene, camera);
+  renduNecessaire = false;
+
+  if (actif && !transitionSas) {
+    tempsSurvol += dt;
+    if (tempsSurvol >= 0.075) {
+      mettreAJourSurvol();
+      tempsSurvol = 0;
+    }
+  }
+  tempsDebug += dt;
+  if (!dom.debug.hidden && tempsDebug >= 0.25) {
+    tempsDebug = 0;
+    const touches = Object.keys(touchesEnfoncees).filter(k => touchesEnfoncees[k]).join(', ') || '—';
     dom.debug.textContent =
       `verrouillé : ${controls.isLocked}\n` +
-      `touches enfoncées : ${touches}\n` +
-      `mousemove : ${debug.souris} (dx ${debug.dx}, dy ${debug.dy})\n` +
-      `dernier événement : ${debug.dernierEvent}\n` +
+      `touches : ${touches}\n` +
       `position : x ${camera.position.x.toFixed(2)}, y ${camera.position.y.toFixed(2)}, z ${camera.position.z.toFixed(2)}\n` +
-      `étage : ${etageJoueur}\n` +
-      `spirale s : ${sJoueur.toFixed(2)} rad\n` +
+      `étage : ${etageJoueur} | spirale : ${sJoueur.toFixed(2)} rad\n` +
       `salle : ${infoLieu()}\n` +
-      `rotation Y : ${camera.rotation.y.toFixed(2)}`;
+      `draw calls : ${renderer.info.render.calls} | triangles : ${renderer.info.render.triangles}\n` +
+      `textures : ${renderer.info.memory.textures} | programmes : ${renderer.info.programs?.length ?? 0}\n` +
+      `zones actives : ${[...zones.values()].filter(z => z.chargee).map(z => z.salle.id).join(', ')}`;
   }
 });

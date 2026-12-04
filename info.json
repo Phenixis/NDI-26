@@ -1,0 +1,470 @@
+{
+  "salle1": {
+    "numero_salle": 1,
+    "titre_salle": "Ère pré-smartphone",
+    "evenements": [
+      {
+        "numero": 1,
+        "titre": "Coup de boule de Zidane",
+        "pancarte": "Coup de boule de Zinédine Zidane contre Marco Materazzi lors de la coupe du monde 2006 à Berlin",
+        "message_ia": "Ah oui ce fameux coup de boule… Veux-tu en savoir plus ? Lors de la finale de coupe du monde de football 2006 à Berlin, opposant la France et l’Italie, Zinedine Zidane donne un coup de boule au joueur Marco Materazzi après que ce dernier ait insulté sa sœur."
+      },
+      {
+        "numero": 2,
+        "titre": "Premier iPhone",
+        "pancarte": "Annonce du premier smartphone au monde lors d’une conférence présentée par Steve Jobs",
+        "message_ia": "Le début du virtuel… Souhaites-tu en savoir plus ? L’iPhone 1 révolutionne le marché des téléphones portables. Il dispose d’un écran tactile et d’un accès à internet le tout sans clavier ni stylet. C’est l’origine des moyens de communications qui subsisteront pour les prochaines décennies."
+      },
+      {
+        "numero": 3,
+        "titre": "Mort de Saddam Hussein",
+        "pancarte": "Dictateur Irakien ayant dirigé l’Irak de 1979 à 2003. Il est arrivé au pouvoir via des coup d’états et des complots.",
+        "message_ia": "Saddam Hussein est responsable de guerres majeures au Moyen-Orient, notamment avec l’Iran et une invasion du Koweït. Il est traqué par les Etats-Unis et les pays occidentaux car il est suspecté de détenir des armes de destruction massive. Il sera capturé en 2003 et pendu en 2006."
+      },
+      {
+        "numero": 4,
+        "titre": "Inauguration ligne 2 Montpellier",
+        "pancarte": "Inauguration de la ligne 2 de tram à Montpellier reliant Jacou à Saint-Jean-de-Védas",
+        "message_ia": "Inaugurée le 16 décembre 2006, elle est mise officiellement en circulation le 18 décembre 2006. Il dessert 35 stations pour un parcours de 19,8 km."
+      },
+      {
+        "numero": 5,
+        "titre": "Crise CPE",
+        "pancarte": "CPE : Contrat première embauche, est un vaste mouvement social français qui s'est déroulé de février à avril 2006.",
+        "message_ia": "Ce mouvement porté par les étudiants, les lycéens et les syndicats de salariés, a contraint le gouvernement de Dominique de Villepin à retirer ce projet de contrat de travail destiné aux jeunes. Qui faisant en sorte que les 3 premiers mois d’un contrat pour un junior était en période d’essai faisant qu'un patron pouvait décider de virer unilatéralement et sans préavis un employé en période d’essai."
+      },
+      {
+        "numero": 6,
+        "titre": "Création de Twitter",
+        "pancarte": null,
+        "message_ia": null
+      },
+      {
+        "numero": 7,
+        "titre": "Election de Nicolas Sarkozy",
+        "pancarte": null,
+        "message_ia": null
+      },
+      {
+        "numero": 8,
+        "titre": "Sortie de Ratatouille",
+        "pancarte": null,
+        "message_ia": null
+      }
+    ]
+  },
+  "salle2": {
+    "numero_salle": 2,
+    "titre_salle": "Ère ascension de la tech",
+    "evenements": [
+      {
+        "numero": 1,
+        "titre": "Mort de Michael Jackson",
+        "pancarte": "Décès de Michael Jackson, le « Roi de la pop », le 25 juin 2009 à Los Angeles.",
+        "message_ia": "La musique perd son roi… Souhaites-tu en savoir plus ? Michael Jackson meurt à 50 ans d'un arrêt cardiaque causé par une intoxication médicamenteuse, quelques semaines avant sa série de concerts à Londres. Auteur de Thriller (1982), l'album le plus vendu de l'histoire."
+      },
+      {
+        "numero": 2,
+        "titre": "Election Barack Obama",
+        "pancarte": "Barack Obama est élu 44e président des États-Unis le 4 novembre 2008.",
+        "message_ia": "Un moment historique… Veux-tu en savoir plus ? Il devient le premier président afro-américain des États-Unis. Sa campagne, portée par le slogan « Yes we can », s'appuie beaucoup sur les réseaux sociaux."
+      },
+      {
+        "numero": 3,
+        "titre": "Sortie Avatar",
+        "pancarte": "Sortie du film Avatar de James Cameron en décembre 2009.",
+        "message_ia": "Bienvenue sur Pandora… Souhaites-tu en savoir plus ? Le film popularise la 3D au cinéma et devient le plus gros succès de l'histoire du box-office, avec près de 3 milliards de dollars de recettes."
+      },
+      {
+        "numero": 4,
+        "titre": "Sortie en animé de l’Attaque des titans",
+        "pancarte": "Adaptation en animé du manga d'Hajime Isayama, diffusée en avril 2013 au Japon.",
+        "message_ia": "Tatakae ! Veux-tu en savoir plus ? L'animé suit Eren et l'humanité retranchée derrière d'immenses murs pour échapper aux Titans. Son succès mondial contribue à populariser les animés auprès du grand public."
+      },
+      {
+        "numero": 5,
+        "titre": "Sortie d’Instagram et de Snapchat",
+        "pancarte": "Lancement d'Instagram (octobre 2010) et de Snapchat (septembre 2011).",
+        "message_ia": "Le début de l'ère des selfies… Souhaites-tu en savoir plus ? Instagram permet de partager des photos avec des filtres, Snapchat des photos qui disparaissent après visionnage. Ces applications changent notre rapport à l'image."
+      },
+      {
+        "numero": 6,
+        "titre": "Gagnam Style",
+        "pancarte": "Clip du chanteur sud-coréen PSY, publié en juillet 2012.",
+        "message_ia": "Qui n'a jamais dansé la danse du cheval ? Veux-tu en savoir plus ? C'est la première vidéo de YouTube à dépasser le milliard de vues, en décembre 2012. Un symbole de la viralité sur internet."
+      },
+      {
+        "numero": 7,
+        "titre": "Sexion d'Assaut",
+        "pancarte": "Collectif de rap français, très populaire au début des années 2010.",
+        "message_ia": "Les années « Wati »… Souhaites-tu en savoir plus ? Avec Maître Gims, Black M ou Lefa, le groupe remplit les salles grâce à l'album L'École des points vitaux et au tube « Désolé ». Plusieurs membres feront ensuite une carrière solo."
+      },
+      {
+        "numero": 8,
+        "titre": "Minecraft",
+        "pancarte": "Sortie officielle de Minecraft, créé par Markus « Notch » Persson, en novembre 2011.",
+        "message_ia": "Un monde de cubes à construire… Veux-tu en savoir plus ? Ce jeu « bac à sable » d'exploration et de construction devient le jeu vidéo le plus vendu de l'histoire. Microsoft rachète le studio Mojang en 2014."
+      }
+    ]
+  },
+  "salle3": {
+    "numero_salle": 3,
+    "titre_salle": "Ère du Streaming (2014-2019)",
+    "evenements": [
+      {
+        "numero": 1,
+        "titre": "Le FN gagne les élections européennes",
+        "pancarte": "Le Front national arrive en tête des élections européennes en France, en mai 2014.",
+        "message_ia": "Un séisme politique… Veux-tu en savoir plus ? Avec environ 25 % des voix, le parti de Marine Le Pen devient pour la première fois la première force politique de France lors d'un scrutin national."
+      },
+      {
+        "numero": 2,
+        "titre": "Allemagne-Brésil (7-1)",
+        "pancarte": "Demi-finale de la Coupe du monde 2014, le 8 juillet à Belo Horizonte.",
+        "message_ia": "Le Brésil n'a pas fini d'en pleurer… Souhaites-tu en savoir plus ? Le pays hôte est humilié à domicile par l'Allemagne, qui remportera le titre. C'est l'une des plus lourdes défaites de l'histoire de la compétition."
+      },
+      {
+        "numero": 3,
+        "titre": "Interstellar",
+        "pancarte": "Sortie du film de Christopher Nolan en novembre 2014.",
+        "message_ia": "Voyager dans l'espace et le temps… Veux-tu en savoir plus ? Des astronautes traversent un trou de noir pour sauver l'humanité. Le film est salué pour ses images et sa bande-son."
+      },
+      {
+        "numero": 4,
+        "titre": "Accords de Paris",
+        "pancarte": "Accord sur le climat adopté lors de la COP21, le 12 décembre 2015.",
+        "message_ia": "Un accord historique pour la planète… Souhaites-tu en savoir plus ? 195 pays s'engagent à limiter le réchauffement climatique bien en dessous de 2 °C, en visant 1,5 °C."
+      },
+      {
+        "numero": 5,
+        "titre": "Le Dab",
+        "pancarte": "Geste de danse devenu viral en 2015-2016.",
+        "message_ia": "Qui ne l'a jamais fait ? Veux-tu en savoir plus ? Ce mouvement, bras plié devant le visage, est popularisé par des rappeurs et des footballeurs comme Paul Pogba. Il se répand partout via les réseaux sociaux."
+      },
+      {
+        "numero": 6,
+        "titre": "Début du 2nd âge d'or du rap FR",
+        "pancarte": "Explosion d'une nouvelle génération du rap français à partir de 2015.",
+        "message_ia": "Le rap prend le pouvoir… Souhaites-tu en savoir plus ? Grâce au streaming, des artistes comme PNL, Jul ou Nekfeu cumulent des millions d'écoutes et le rap devient le genre le plus écouté en France."
+      },
+      {
+        "numero": 7,
+        "titre": "Attentats de Paris (Charlie Hebdo et Hyper Cacher)",
+        "pancarte": "Attentats terroristes du 7 au 9 janvier 2015.",
+        "message_ia": "Un moment qui a bouleversé la France… Veux-tu en savoir plus ? 17 personnes sont tuées, dont la rédaction de Charlie Hebdo et des clients du magasin Hyper Cacher. Le slogan « Je suis Charlie » fait le tour du monde."
+      },
+      {
+        "numero": 8,
+        "titre": "Euro 2016 en France",
+        "pancarte": "Championnat d'Europe de football organisé en France en juin-juillet 2016.",
+        "message_ia": "Une finale qui nous a tous fait mal… Souhaites-tu en savoir plus ? Les Bleus s'inclinent en finale au Stade de France face au Portugal, sur un but d'Éder en prolongation."
+      },
+      {
+        "numero": 9,
+        "titre": "Thomas Pesquet part dans l'espace",
+        "pancarte": "Départ de l'astronaute français pour la Station spatiale internationale, en novembre 2016.",
+        "message_ia": "Un Français dans les étoiles… Veux-tu en savoir plus ? Pendant sa mission « Proxima », il passe six mois à bord de l'ISS et partage ses photos de la Terre sur les réseaux sociaux."
+      },
+      {
+        "numero": 10,
+        "titre": "Brexit",
+        "pancarte": "Référendum du 23 juin 2016 sur la sortie du Royaume-Uni de l'Union européenne.",
+        "message_ia": "Le Royaume-Uni dit au revoir à l'Europe… Souhaites-tu en savoir plus ? Le « Leave » l'emporte avec environ 52 % des voix. Le Royaume-Uni quittera officiellement l'UE en 2020."
+      },
+      {
+        "numero": 11,
+        "titre": "1re investiture de Trump",
+        "pancarte": "Donald Trump est élu en novembre 2016 et investi président des États-Unis en janvier 2017.",
+        "message_ia": "Un résultat que peu avaient prévu… Veux-tu en savoir plus ? Homme d'affaires et star de télé-réalité, il bat Hillary Clinton et devient le 45e président américain."
+      },
+      {
+        "numero": 12,
+        "titre": "Premiers AirPods",
+        "pancarte": "Apple lance ses écouteurs sans fil en décembre 2016.",
+        "message_ia": "Adieu les fils… Souhaites-tu en savoir plus ? Ils sont d'abord moqués, puis deviennent un accessoire incontournable."
+      },
+      {
+        "numero": 13,
+        "titre": "Les Stories d'Instagram",
+        "pancarte": "Instagram lance les Stories en août 2016.",
+        "message_ia": "Une idée empruntée à Snapchat… Veux-tu en savoir plus ? Ces photos et vidéos éphémères disparaissent après 24 heures. Elles deviennent l'une des fonctions les plus utilisées du réseau."
+      },
+      {
+        "numero": 14,
+        "titre": "Pokémon GO",
+        "pancarte": "Sortie du jeu mobile en juillet 2016.",
+        "message_ia": "Gotta catch 'em all ! Souhaites-tu en savoir plus ? Grâce à la réalité augmentée, les joueurs capturent des Pokémon dans la vraie vie. Le jeu bat des records de téléchargements et envahit les rues."
+      },
+      {
+        "numero": 15,
+        "titre": "Élection d'Emmanuel Macron",
+        "pancarte": "Emmanuel Macron est élu président de la République en mai 2017.",
+        "message_ia": "Un outsider à l'Élysée… Veux-tu en savoir plus ? À 39 ans, il devient le plus jeune président de l'histoire de la République, face à Marine Le Pen au second tour."
+      },
+      {
+        "numero": 16,
+        "titre": "Ouragan Irma",
+        "pancarte": "Ouragan dévastateur ayant frappé les Antilles en septembre 2017.",
+        "message_ia": "Une catastrophe naturelle majeure… Souhaites-tu en savoir plus ? Saint-Martin et Saint-Barthélemy sont durement touchées. L'événement relance le débat sur le dérèglement climatique."
+      },
+      {
+        "numero": 17,
+        "titre": "Naissance de Fortnite",
+        "pancarte": "Sortie du jeu en juillet 2017, puis de son mode Battle Royale en septembre.",
+        "message_ia": "Et la danse de la victoire ! Veux-tu en savoir plus ? Gratuit et jouable sur tous les supports, il devient un phénomène mondial, notamment chez les jeunes."
+      },
+      {
+        "numero": 18,
+        "titre": "Nintendo Switch",
+        "pancarte": "Sortie de la console de Nintendo en mars 2017.",
+        "message_ia": "Jouer à la maison ou en voyage… Souhaites-tu en savoir plus ? Cette console hybride, à la fois portable et de salon, est un énorme succès commercial."
+      },
+      {
+        "numero": 19,
+        "titre": "Le Hand Spinner",
+        "pancarte": "Jouet à faire tourner entre les doigts, très à la mode en 2017.",
+        "message_ia": "Le jouet qui tourne… Veux-tu en savoir plus ? Il envahit les cours de récré avant d'être interdit dans certaines écoles. Il est rapidement passé de mode."
+      },
+      {
+        "numero": 20,
+        "titre": "iPhone X",
+        "pancarte": "Apple dévoile l'iPhone X en septembre 2017, pour les 10 ans de l'iPhone.",
+        "message_ia": "Le début des écrans sans bouton… Souhaites-tu en savoir plus ? Il introduit la reconnaissance faciale Face ID et son fameux écran avec « encoche »."
+      },
+      {
+        "numero": 21,
+        "titre": "Friday For Future (Greta Thunberg)",
+        "pancarte": "Début de la grève scolaire pour le climat de Greta Thunberg, en août 2018.",
+        "message_ia": "Une adolescente qui fait trembler les dirigeants… Veux-tu en savoir plus ? Seule devant le Parlement suédois, elle lance un mouvement mondial. Des millions de jeunes manifestent ensuite pour le climat."
+      },
+      {
+        "numero": 22,
+        "titre": "La France remporte sa 2e Coupe du monde",
+        "pancarte": "Victoire des Bleus le 15 juillet 2018 en Russie.",
+        "message_ia": "Et de deux ! Souhaites-tu en savoir plus ? La France bat la Croatie 4-2 en finale, vingt ans après le titre de 1998. Kylian Mbappé est élu meilleur jeune du tournoi."
+      },
+      {
+        "numero": 23,
+        "titre": "Simone Veil au Panthéon",
+        "pancarte": "Entrée de Simone Veil et de son mari au Panthéon, le 1er juillet 2018.",
+        "message_ia": "Une grande dame honorée… Veux-tu en savoir plus ? Rescapée d'Auschwitz et ministre de la Santé, elle fait voter la loi légalisant l'IVG en 1975."
+      },
+      {
+        "numero": 24,
+        "titre": "Mort de Charles Aznavour",
+        "pancarte": "Décès du chanteur le 1er octobre 2018, à 94 ans.",
+        "message_ia": "La voix de la chanson française s'éteint… Souhaites-tu en savoir plus ? Auteur de « La Bohème » ou « Emmenez-moi », il a chanté pendant plus de 70 ans et a été connu dans le monde entier."
+      },
+      {
+        "numero": 25,
+        "titre": "RGPD en Europe",
+        "pancarte": "Entrée en vigueur du règlement européen sur les données personnelles, le 25 mai 2018.",
+        "message_ia": "Vos données vous appartiennent… Veux-tu en savoir plus ? Il oblige les sites à demander le consentement avant de collecter des données. C'est la raison de tous les bandeaux « cookies »."
+      },
+      {
+        "numero": 26,
+        "titre": "« Djadja »",
+        "pancarte": "Tube de la chanteuse Aya Nakamura, sorti en 2018.",
+        "message_ia": "Oh Djadja, Djadja ! Souhaites-tu en savoir plus ? Le titre dépasse les frontières et fait d'elle l'une des artistes francophones les plus écoutées au monde."
+      },
+      {
+        "numero": 27,
+        "titre": "TikTok",
+        "pancarte": "Le réseau social explose dans le monde entier à partir de 2018.",
+        "message_ia": "Des vidéos de quelques secondes qui captivent la planète… Veux-tu en savoir plus ? Basé sur des vidéos courtes et un algorithme très efficace, il devient l'application préférée des jeunes."
+      },
+      {
+        "numero": 28,
+        "titre": "Incendie de Notre-Dame",
+        "pancarte": "Incendie de la cathédrale de Paris, le 15 avril 2019.",
+        "message_ia": "Le monde entier retient son souffle… Souhaites-tu en savoir plus ? La flèche s'effondre, mais la structure est sauvée. La cathédrale est rouverte au public fin 2024."
+      },
+      {
+        "numero": 29,
+        "titre": "Gilets jaunes / Réforme des retraites",
+        "pancarte": "Mouvement de contestation débuté en novembre 2018, puis grèves contre la réforme des retraites en décembre 2019.",
+        "message_ia": "Deux années de colère sociale… Veux-tu en savoir plus ? Né d'une hausse des taxes sur le carburant, le mouvement des gilets jaunes occupe ronds-points et Champs-Élysées chaque samedi. Fin 2019, de grandes grèves paralysent les transports."
+      },
+      {
+        "numero": 30,
+        "titre": "Première image d'un trou noir",
+        "pancarte": "Publication de la première image d'un trou noir, le 10 avril 2019.",
+        "message_ia": "L'invisible devient visible… Souhaites-tu en savoir plus ? Prise par un réseau de télescopes, elle montre le trou noir au cœur de la galaxie M87, à 55 millions d'années-lumière."
+      },
+      {
+        "numero": 31,
+        "titre": "Premier signalement d'une maladie bizarre à Wuhan",
+        "pancarte": "Fin décembre 2019, des cas de pneumonie inexpliquée sont signalés à Wuhan (Chine).",
+        "message_ia": "Personne ne se doute de ce qui arrive… Veux-tu en savoir plus ? Les autorités alertent l'OMS le 31 décembre. Il s'agit du début de l'épidémie de Covid-19."
+      },
+      {
+        "numero": 32,
+        "titre": "Heuss l'Enfoiré sort Khapta",
+        "pancarte": "Sortie de l'album du rappeur Heuss L'Enfoiré en 2019.",
+        "message_ia": "Un carton du rap français… Souhaites-tu en savoir plus ? Le projet confirme l'ascension de l'artiste, devenu l'une des figures du rap français des années 2020."
+      }
+    ]
+  },
+  "salle4": {
+    "numero_salle": 4,
+    "titre_salle": "Révolution de l'IA (2020-2026)",
+    "evenements": [
+      {
+        "numero": 1,
+        "titre": "Premier vol habité de SpaceX",
+        "pancarte": "Lancement de la capsule Crew Dragon avec deux astronautes, le 30 mai 2020.",
+        "message_ia": "L'espace s'ouvre au privé… Veux-tu en savoir plus ? C'est la première fois qu'une entreprise privée envoie des humains en orbite. Elle ramène les lancements américains habités sur le sol des États-Unis."
+      },
+      {
+        "numero": 2,
+        "titre": "Galaxy Fold",
+        "pancarte": "Samsung lance son premier smartphone pliable.",
+        "message_ia": "Un téléphone qui se plie en deux… Souhaites-tu en savoir plus ? Il ouvre la voie aux smartphones à écran pliable, aujourd'hui proposés par plusieurs marques."
+      },
+      {
+        "numero": 3,
+        "titre": "Perseverance se pose sur Mars",
+        "pancarte": "Atterrissage du rover de la NASA, le 18 février 2021.",
+        "message_ia": "Bienvenue sur Mars ! Veux-tu en savoir plus ? Il explore le cratère Jezero à la recherche de traces de vie passée. Il emporte l'hélicoptère Ingenuity, premier engin à voler sur une autre planète."
+      },
+      {
+        "numero": 4,
+        "titre": "Covid-19",
+        "pancarte": "L'OMS déclare la pandémie de Covid-19 le 11 mars 2020.",
+        "message_ia": "Le monde s'arrête… Souhaites-tu en savoir plus ? Le virus se propage sur toute la planète en quelques mois et provoque des millions de morts. Il bouleverse notre manière de vivre et de travailler."
+      },
+      {
+        "numero": 5,
+        "titre": "« Nous sommes en guerre »",
+        "pancarte": "Discours d'Emmanuel Macron à la télévision, le 16 mars 2020.",
+        "message_ia": "Une phrase qui a marqué les esprits… Veux-tu en savoir plus ? Face à la pandémie, le président annonce des mesures exceptionnelles. Il répète plusieurs fois la formule dans son allocution."
+      },
+      {
+        "numero": 6,
+        "titre": "Confinement",
+        "pancarte": "Premier confinement en France, du 17 mars au 11 mai 2020.",
+        "message_ia": "Tous chez soi… Souhaites-tu en savoir plus ? Les Français doivent rester à la maison, avec une attestation pour sortir. Télétravail, visioconférence et applis de livraison explosent."
+      },
+      {
+        "numero": 7,
+        "titre": "Assaut du Capitole",
+        "pancarte": "Des partisans de Donald Trump envahissent le Capitole américain, le 6 janvier 2021.",
+        "message_ia": "Un moment choc pour la démocratie américaine… Veux-tu en savoir plus ? Ils cherchent à empêcher la certification de la victoire de Joe Biden. Plusieurs personnes meurent lors de l'assaut."
+      },
+      {
+        "numero": 8,
+        "titre": "Retour des talibans au pouvoir",
+        "pancarte": "Les talibans prennent Kaboul, le 15 août 2021.",
+        "message_ia": "Vingt ans après… Souhaites-tu en savoir plus ? Ils reprennent le contrôle de l'Afghanistan après le retrait des troupes américaines. Des milliers de personnes tentent de fuir le pays."
+      },
+      {
+        "numero": 9,
+        "titre": "Lancement du télescope James Webb",
+        "pancarte": "Lancement le 25 décembre 2021 depuis la Guyane.",
+        "message_ia": "Un cadeau de Noël pour les astronomes… Veux-tu en savoir plus ? Ce télescope spatial observe l'univers en infrarouge et nous montre des galaxies parmi les plus lointaines jamais vues."
+      },
+      {
+        "numero": 10,
+        "titre": "Facebook devient Meta",
+        "pancarte": "Mark Zuckerberg annonce le changement de nom, le 28 octobre 2021.",
+        "message_ia": "Bienvenue dans le métavers… Souhaites-tu en savoir plus ? Le groupe mise sur des mondes virtuels en 3D. Le métavers n'a finalement pas connu le succès espéré."
+      },
+      {
+        "numero": 11,
+        "titre": "Explosion des NFT",
+        "pancarte": "Les NFT, certificats numériques d'œuvres, explosent en 2021.",
+        "message_ia": "Des images à plusieurs millions… Veux-tu en savoir plus ? Une œuvre de l'artiste Beeple est vendue 69 millions de dollars aux enchères. Le marché s'effondre ensuite."
+      },
+      {
+        "numero": 12,
+        "titre": "Sortie de ChatGPT",
+        "pancarte": "OpenAI lance son agent conversationnel, le 30 novembre 2022.",
+        "message_ia": "Tu me connais bien… Veux-tu en savoir plus ? Il atteint un million d'utilisateurs en cinq jours. Il lance la vague de l'IA générative et change notre manière de chercher, d'écrire et d'apprendre."
+      },
+      {
+        "numero": 13,
+        "titre": "Début de la guerre en Ukraine",
+        "pancarte": "La Russie envahit l'Ukraine, le 24 février 2022.",
+        "message_ia": "Le retour de la guerre en Europe… Souhaites-tu en savoir plus ? Le conflit fait des centaines de milliers de victimes et déclenche une crise de l'énergie en Europe."
+      },
+      {
+        "numero": 14,
+        "titre": "Messi gagne la Coupe du monde",
+        "pancarte": "L'Argentine remporte la Coupe du monde au Qatar, le 18 décembre 2022.",
+        "message_ia": "La finale du siècle ! Veux-tu en savoir plus ? Elle bat la France aux tirs au but (3-3, 4-2) après une finale folle, marquée par un triplé de Kylian Mbappé. Lionel Messi remporte ensuite le Ballon d'or en 2023."
+      },
+      {
+        "numero": 15,
+        "titre": "Elon Musk rachète et renomme Twitter en X",
+        "pancarte": "Rachat de Twitter en octobre 2022, rebaptisé X en juillet 2023.",
+        "message_ia": "Adieu l'oiseau bleu… Souhaites-tu en savoir plus ? Elon Musk rachète le réseau pour 44 milliards de dollars. Il change son nom, son logo et plusieurs règles de fonctionnement."
+      },
+      {
+        "numero": 16,
+        "titre": "Médaille d'or de Kauli Vaast en surf",
+        "pancarte": "Le Français remporte l'or olympique à Teahupo'o (Tahiti), en août 2024.",
+        "message_ia": "Les vagues du Pacifique pour la France… Veux-tu en savoir plus ? C'est la première médaille d'or française dans cette discipline aux Jeux olympiques."
+      },
+      {
+        "numero": 17,
+        "titre": "JO de Paris / Aya aux JO",
+        "pancarte": "Jeux olympiques de Paris, du 26 juillet au 11 août 2024.",
+        "message_ia": "Paris, capitale du sport ! Souhaites-tu en savoir plus ? Cérémonie d'ouverture sur la Seine, ambiance festive : les Jeux sont salués comme une réussite. Aya Nakamura s'y produit, après une polémique avant la cérémonie."
+      },
+      {
+        "numero": 18,
+        "titre": "Dissolution de l'Assemblée",
+        "pancarte": "Emmanuel Macron dissout l'Assemblée nationale, le 9 juin 2024.",
+        "message_ia": "Une décision surprise… Veux-tu en savoir plus ? Il l'annonce après la victoire du RN aux européennes. Les législatives de juillet ne donnent de majorité à aucun camp."
+      },
+      {
+        "numero": 19,
+        "titre": "Le PSG remporte la Ligue des champions",
+        "pancarte": "Victoire en finale à Munich, le 31 mai 2025.",
+        "message_ia": "Enfin ! Souhaites-tu en savoir plus ? Le PSG bat l'Inter Milan 5-0, le plus large score de l'histoire d'une finale. C'est le premier titre européen du club."
+      },
+      {
+        "numero": 20,
+        "titre": "Marine Le Pen condamnée / Nicolas Sarkozy écrit un livre en prison",
+        "pancarte": "Deux figures politiques rattrapées par la justice en 2025.",
+        "message_ia": "Des anciens poids lourds au tribunal… Veux-tu en savoir plus ? En mars, Marine Le Pen est condamnée pour détournement de fonds publics européens, avec cinq ans d'inéligibilité. En septembre, Nicolas Sarkozy est condamné dans l'affaire libyenne et incarcéré en octobre. Il relate sa détention dans un livre."
+      },
+      {
+        "numero": 21,
+        "titre": "Le salut nazi d'Elon Musk",
+        "pancarte": "Geste d'Elon Musk lors d'un meeting de Donald Trump, le 20 janvier 2025.",
+        "message_ia": "Une polémique mondiale… Souhaites-tu en savoir plus ? Beaucoup y voient un salut nazi, ce qu'il dément. L'événement a fait le tour des réseaux sociaux."
+      },
+      {
+        "numero": 22,
+        "titre": "Sécheresse et canicule record",
+        "pancarte": "Un été 2025 marqué par la chaleur et le manque d'eau.",
+        "message_ia": "Le climat change, et ça se voit… Veux-tu en savoir plus ? Plusieurs vagues de chaleur touchent l'Europe, avec des records de température et des restrictions d'eau."
+      },
+      {
+        "numero": 23,
+        "titre": "GTA VI",
+        "pancarte": "Sortie du jeu de Rockstar Games, le 19 novembre 2026.",
+        "message_ia": "Bienvenue à Vice City ! Souhaites-tu en savoir plus ? Après plusieurs reports et 13 ans d'attente depuis GTA V, il génère 3,79 milliards de dollars de ventes le premier jour, un record."
+      },
+      {
+        "numero": 24,
+        "titre": "Anthropic en bourse",
+        "pancarte": "Entrée au Nasdaq de l'entreprise d'IA Anthropic, le 19 novembre 2026.",
+        "message_ia": "L'IA devient une affaire de Bourse… Veux-tu en savoir plus ? Anthropic lève environ 81 milliards de dollars, la plus grosse introduction en bourse de l'histoire. L'action est vendue 83 dollars."
+      },
+      {
+        "numero": 25,
+        "titre": "Guerre USA / Iran",
+        "pancarte": "Frappes américano-israéliennes contre l'Iran, à partir du 28 février 2026.",
+        "message_ia": "Le Moyen-Orient s'embrase… Souhaites-tu en savoir plus ? Le conflit alterne cessez-le-feu et reprises des hostilités. Il perturbe le détroit d'Ormuz, passage clé du pétrole, dont le prix s'envole."
+      },
+      {
+        "numero": 26,
+        "titre": "Retour des humains vers la Lune",
+        "pancarte": "Mission Artemis II autour de la Lune, du 1er au 10 avril 2026.",
+        "message_ia": "Un petit pas… de plus ! Veux-tu en savoir plus ? Quatre astronautes survolent la Lune, une première depuis la dernière mission Apollo en 1972. Ils ne s'y posent pas : un atterrissage est prévu pour une mission future."
+      }
+    ]
+  }
+}
